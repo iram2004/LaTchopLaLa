@@ -37,3 +37,23 @@ export async function logout(req, res, next) {
     return next(error);
   }
 }
+
+export async function requestPasswordReset(req, res, next) {
+  try {
+    await authService.requestPasswordReset(req.body.email);
+    return res.status(202).json({
+      message: 'Si un compte correspond a cette adresse, un lien de reinitialisation a ete envoye',
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    await authService.resetPassword(req.body.token, req.body.newPassword);
+    return res.status(200).json({ message: 'Mot de passe reinitialise' });
+  } catch (error) {
+    return next(error);
+  }
+}

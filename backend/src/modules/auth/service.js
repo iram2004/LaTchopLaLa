@@ -1,16 +1,18 @@
 // Logique metier du module "auth" (acces base via prisma depuis ../../core/prisma.js).
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import { env } from '../../config/env.js';
-import { AppError, conflict, unauthorized } from '../../core/errors.js';
+import { AppError, badRequest, conflict, unauthorized } from '../../core/errors.js';
+import { logger } from '../../core/logger.js';
 import { prisma } from '../../core/prisma.js';
 
 const AUTH_FAILURE_MESSAGE = 'Identifiants invalides';
 const MAX_FAILED_LOGINS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
@@ -212,8 +214,92 @@ export function createAuthService({
         data: { revokedAt: now() },
       });
     },
+
+    async requestPasswordReset(email) {
+      const user = await database.user.findUnique({
+        where: { email: email.toLowerCase() },
+        select: { id: true, name: true, email: true },
+      });
+      if (!user) return;
+
+      const resetToken = randomBytes(32).toString('base64url');
+      const currentTime = now();
+      const resetRecord = await database.$transaction(async (transaction) => {
+        await transaction.passwordResetToken.updateMany({
+          where: { userId: user.id, usedAt: null },
+          data: { usedAt: currentTime },
+        });
+        return transaction.passwordResetToken.create({
+          data: {
+            userId: user.id,
+            tokenHash: hashToken(resetToken),
+            expiresAt: new Date(currentTime.getTime() + PASSWORD_RESET_TTL_MS),
+          },
+        });
+      });
+
+      const frontendUrl = config.FRONTEND_URL.replace(/\/+$/, '');
+      const resetLink = `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
+      try {
+        await mailTransport.sendMail({
+          from: config.MAIL_FROM,
+          to: user.email,
+          subject: 'Reinitialisation du mot de passe LaTchopLaLa',
+          text: [
+            `Bonjour ${user.name},`,
+            '',
+            'Une demande de reinitialisation du mot de passe a ete effectuee pour votre compte.',
+            `Utilisez ce lien dans l’heure : ${resetLink}`,
+            '',
+            'Si vous n’etes pas a l’origine de cette demande, ignorez ce courriel.',
+          ].join('\n'),
+        });
+      } catch (error) {
+        await database.passwordResetToken.updateMany({
+          where: { id: resetRecord.id, usedAt: null },
+          data: { usedAt: now() },
+        });
+        logger.warn({ errorCode: error.code }, 'Echec d’envoi du courriel de reinitialisation');
+      }
+    },
+
+    async resetPassword(resetToken, newPassword) {
+      const currentTime = now();
+      const resetRecord = await database.passwordResetToken.findUnique({
+        where: { tokenHash: hashToken(resetToken) },
+        select: { id: true, userId: true, expiresAt: true, usedAt: true },
+      });
+      if (!resetRecord || resetRecord.usedAt || resetRecord.expiresAt <= currentTime) {
+        throw badRequest('Lien de reinitialisation invalide ou expire');
+      }
+
+      const passwordHash = await password.hash(newPassword, 12);
+      await database.$transaction(async (transaction) => {
+        const consumed = await transaction.passwordResetToken.updateMany({
+          where: {
+            id: resetRecord.id,
+            usedAt: null,
+            expiresAt: { gt: currentTime },
+          },
+          data: { usedAt: currentTime },
+        });
+        if (consumed.count !== 1) {
+          throw badRequest('Lien de reinitialisation invalide ou expire');
+        }
+
+        await transaction.user.update({
+          where: { id: resetRecord.userId },
+          data: { passwordHash, failedLogins: 0, lockedUntil: null },
+        });
+        await transaction.refreshToken.updateMany({
+          where: { userId: resetRecord.userId, revokedAt: null },
+          data: { revokedAt: currentTime },
+        });
+      });
+    },
   };
 }
 
 const authService = createAuthService();
-export const { register, login, refresh, logout } = authService;
+export const { register, login, refresh, logout, requestPasswordReset, resetPassword } =
+  authService;
