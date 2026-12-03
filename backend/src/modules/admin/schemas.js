@@ -1,2 +1,54 @@
 // Schemas Zod de validation des entrees du module "admin".
-import { z } from 'zod'; // eslint-disable-line no-unused-vars
+// Enums Prisma reels (backend/prisma/schema/) et constantes core : aucune valeur inventee.
+import { z } from 'zod';
+
+const uuid = z.string().uuid();
+
+// Parametre de route standard : :id
+export const uuidParamsSchema = z.object({ id: uuid });
+
+// F-04 : valider un compte professionnel (RESTAURATEUR / COURIER).
+// Pasted naming equivalent : validerPartenaireSchema.
+export const validatePartnerSchema = z.object({ id: uuid });
+
+// F-52 : suspendre un compte professionnel.
+export const suspendPartnerSchema = z.object({ id: uuid });
+
+// F-52 : suppression physique securisee (refusee si des dependances FK existent).
+export const deletePartnerSchema = z.object({ id: uuid });
+export const deleteRestaurantSchema = z.object({ id: uuid });
+export const deleteReviewSchema = z.object({ id: uuid });
+
+// F-44 : attribuer ou reattribuer manuellement une course a un livreur.
+// Pasted naming equivalent : attribuerCourseSchema.
+export const assignDeliverySchema = z.object({ courierId: uuid });
+
+// F-33 : declencher un remboursement total ou partiel.
+// amount : entier XAF > 0 ; absent = remboursement total du reste du.
+// Pasted naming equivalent : remboursementSchema.
+export const refundSchema = z.object({ amount: z.number().int().positive().optional() });
+
+// F-23 / F-53 : codes promotionnels (modele Prisma PromoCode).
+// Pasted naming equivalent : codePromoSchema.
+export const promoCodeSchema = z.object({
+  code: z.string().trim().min(1).max(50).transform((s) => s.toUpperCase()),
+  type: z.enum(['PERCENT', 'FIXED']),
+  value: z.number().int().min(0),
+  startsAt: z.string().datetime().optional(),
+  endsAt: z.string().datetime().optional(),
+  usageLimit: z.number().int().positive().optional(),
+  active: z.boolean().optional(),
+});
+
+// Modification partielle d'un code promo. Unicite du code re-verifiee en base.
+export const promoCodeUpdateSchema = promoCodeSchema.partial();
+
+// Desactiver un code promo (active = false). Pas de suppression physique.
+export const promoCodeIdSchema = z.object({ id: uuid });
+
+// F-56 : traiter une reclamation. Reclamation reelle = modele Complaint.
+// Complaint.status : String OPEN | IN_PROGRESS | CLOSED (pas d'enum Prisma).
+// Pasted naming equivalent : reclamationSchema.
+export const complaintStatusSchema = z.object({
+  status: z.enum(['OPEN', 'IN_PROGRESS', 'CLOSED']),
+});

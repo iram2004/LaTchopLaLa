@@ -1,9 +1,124 @@
 // Module "admin" - proprietaire : B
-// Declarer ici les chemins complets (ex. router.get('/admin/...', ...)), voir docs/openapi/paths/.
+// Chemins complets sous /api/v1. Prefixe /admin. Reserve au role ADMIN.
+// Authentification + autorisation : middlewares core (PAS de verifierAdmin invente).
+// NOTE : pas de router.use(authenticate...) global (sinon les routes inconnues renvoient 401
+// au lieu de 404). Le garde admin est applique PAR ROUTE.
+// Pasted naming equivalents : /partenaires, /livraisons, /remboursement, /reclamation...
+// + routes FR (valider, attribuer...) ; la convention repo est anglais.
 import { Router } from 'express';
+import { authenticate } from '../../core/middlewares/authenticate.js';
+import { authorize } from '../../core/middlewares/authorize.js';
+import { validate } from '../../core/middlewares/validate.js';
+import { ROLES } from '../../core/constants/roles.js';
+import * as controller from './controller.js';
+import {
+  uuidParamsSchema,
+  validatePartnerSchema,
+  suspendPartnerSchema,
+  deletePartnerSchema,
+  deleteRestaurantSchema,
+  deleteReviewSchema,
+  assignDeliverySchema,
+  refundSchema,
+  promoCodeSchema,
+  promoCodeUpdateSchema,
+  promoCodeIdSchema,
+  complaintStatusSchema,
+} from './schemas.js';
 
 const router = Router();
 
-// TODO(B) : routes du module admin
+// Toutes les routes du module admin exigent un admin authentifie.
+const adminGuard = [authenticate, authorize(ROLES.ADMIN)];
+
+// --- F-04 / F-52 : partenaires ---------------------------------------------
+
+// F-04 : valider un compte professionnel (PENDING -> ACTIVE). Pas si deja actif.
+router.patch(
+  '/admin/partners/:id/validate',
+  ...adminGuard,
+  validate({ params: validatePartnerSchema }),
+  controller.validatePartner,
+);
+
+// F-52 : suspendre un compte professionnel (-> SUSPENDED). Un compte suspendu ne se connecte plus.
+router.patch(
+  '/admin/partners/:id/suspend',
+  ...adminGuard,
+  validate({ params: suspendPartnerSchema }),
+  controller.suspendPartner,
+);
+
+// F-52 : supprimer un compte (uniquement si aucune donnee liee ne bloque la FK).
+router.delete(
+  '/admin/partners/:id',
+  ...adminGuard,
+  validate({ params: deletePartnerSchema }),
+  controller.deletePartner,
+);
+
+// --- F-52 : restaurants & avis ---------------------------------------------
+
+router.delete(
+  '/admin/restaurants/:id',
+  ...adminGuard,
+  validate({ params: deleteRestaurantSchema }),
+  controller.deleteRestaurant,
+);
+
+// F-52 : supprimer un avis + recalcul de la note du restaurant.
+router.delete(
+  '/admin/reviews/:id',
+  ...adminGuard,
+  validate({ params: deleteReviewSchema }),
+  controller.deleteReview,
+);
+
+// --- F-44 : attribution manuelle d'une course ------------------------------
+
+router.post(
+  '/admin/deliveries/:id/assign',
+  ...adminGuard,
+  validate({ params: uuidParamsSchema, body: assignDeliverySchema }),
+  controller.assignDelivery,
+);
+
+// --- F-33 : remboursement total ou partiel ---------------------------------
+
+router.post(
+  '/admin/payments/:id/refund',
+  ...adminGuard,
+  validate({ params: uuidParamsSchema, body: refundSchema }),
+  controller.refundPayment,
+);
+
+// --- F-23 / F-53 : codes promotionnels (PromoCode) --------------------------
+
+router.post('/admin/promo-codes', ...adminGuard, validate({ body: promoCodeSchema }), controller.createPromoCode);
+router.patch(
+  '/admin/promo-codes/:id',
+  ...adminGuard,
+  validate({ params: promoCodeIdSchema, body: promoCodeUpdateSchema }),
+  controller.updatePromoCode,
+);
+router.patch(
+  '/admin/promo-codes/:id/deactivate',
+  ...adminGuard,
+  validate({ params: promoCodeIdSchema }),
+  controller.deactivatePromoCode,
+);
+
+// --- F-55 : tableau de bord administrateur ---------------------------------
+
+router.get('/admin/stats', ...adminGuard, controller.getStats);
+
+// --- F-56 : traitement des reclamations ------------------------------------
+
+router.patch(
+  '/admin/complaints/:id/status',
+  ...adminGuard,
+  validate({ params: uuidParamsSchema, body: complaintStatusSchema }),
+  controller.updateComplaintStatus,
+);
 
 export default router;
