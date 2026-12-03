@@ -1,6 +1,14 @@
 # Fragment OpenAPI "restaurants" - proprietaire : A
 # Format : cle "paths:" standard. Le contrat est consomme par le frontend.
 paths:
+  /restaurants/mine:
+    get:
+      summary: Lister les restaurants du restaurateur connecté (F-13)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Restaurants appartenant à l'utilisateur connecté }
+        '401': { description: Authentification requise }
+        '403': { description: Rôle restaurateur requis }
   /restaurants:
     get:
       summary: Lister et filtrer les restaurants ouverts (F-10, F-11)
@@ -63,3 +71,71 @@ paths:
                       total: { type: integer }
                       totalPages: { type: integer }
         '400': { description: Parametres de recherche invalides }
+    post:
+      summary: Créer un restaurant (F-13)
+      description: Le propriétaire est l'utilisateur connecté. Le statut est toujours PENDING et le restaurant démarre fermé.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                description: { type: string, nullable: true, maxLength: 2000 }
+                cuisine: { type: string, nullable: true, maxLength: 80 }
+                photo: { type: string, nullable: true, maxLength: 2048 }
+                openingHours: { type: object, nullable: true }
+                deliveryZone: { type: string, nullable: true, maxLength: 120 }
+                deliveryFee: { type: integer, minimum: 0, description: Montant en XAF }
+                estimatedMins: { type: integer, minimum: 1, maximum: 1440 }
+      responses:
+        '201': { description: Restaurant créé en attente de validation et fermé }
+        '400': { description: Données invalides }
+        '401': { description: Authentification requise }
+        '403': { description: Rôle restaurateur requis }
+  /restaurants/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Consulter un de ses restaurants (F-13)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Détails du restaurant }
+        '401': { description: Authentification requise }
+        '403': { description: Rôle restaurateur requis }
+        '404': { description: Restaurant introuvable }
+    patch:
+      summary: Modifier les informations ou l'ouverture du restaurant (F-13)
+      description: Le statut d'approbation ne peut pas être modifié par le restaurateur.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                description: { type: string, nullable: true, maxLength: 2000 }
+                cuisine: { type: string, nullable: true, maxLength: 80 }
+                photo: { type: string, nullable: true, maxLength: 2048 }
+                openingHours: { type: object, nullable: true }
+                deliveryZone: { type: string, nullable: true, maxLength: 120 }
+                deliveryFee: { type: integer, minimum: 0, description: Montant en XAF }
+                estimatedMins: { type: integer, minimum: 1, maximum: 1440 }
+                isOpen: { type: boolean }
+      responses:
+        '200': { description: Restaurant mis à jour }
+        '400': { description: Données invalides }
+        '401': { description: Authentification requise }
+        '403': { description: Rôle restaurateur requis }
+        '404': { description: Restaurant introuvable }

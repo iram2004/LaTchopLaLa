@@ -16,3 +16,46 @@ export const restaurantListQuerySchema = z
       minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
     { path: ['maxPrice'], message: 'maxPrice doit etre superieur ou egal a minPrice' },
   );
+
+const restaurantFields = {
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(2000).nullable(),
+  cuisine: z.string().trim().max(80).nullable(),
+  photo: z.string().trim().max(2048).nullable(),
+  openingHours: z.record(z.unknown()).nullable(),
+  deliveryZone: z.string().trim().max(120).nullable(),
+  deliveryFee: z.number().int().min(0),
+  estimatedMins: z.number().int().min(1).max(1440),
+};
+
+export const restaurantIdParamsSchema = z.object({ id: z.string().uuid() });
+
+export const createRestaurantSchema = z
+  .object({
+    name: restaurantFields.name,
+    description: restaurantFields.description.optional(),
+    cuisine: restaurantFields.cuisine.optional(),
+    photo: restaurantFields.photo.optional(),
+    openingHours: restaurantFields.openingHours.optional(),
+    deliveryZone: restaurantFields.deliveryZone.optional(),
+    deliveryFee: restaurantFields.deliveryFee.optional(),
+    estimatedMins: restaurantFields.estimatedMins.optional(),
+  })
+  .strict();
+
+export const updateRestaurantSchema = z
+  .object({
+    name: restaurantFields.name.optional(),
+    description: restaurantFields.description.optional(),
+    cuisine: restaurantFields.cuisine.optional(),
+    photo: restaurantFields.photo.optional(),
+    openingHours: restaurantFields.openingHours.optional(),
+    deliveryZone: restaurantFields.deliveryZone.optional(),
+    deliveryFee: restaurantFields.deliveryFee.optional(),
+    estimatedMins: restaurantFields.estimatedMins.optional(),
+    isOpen: z.boolean().optional(),
+  })
+  .strict()
+  .refine((input) => Object.keys(input).length > 0, {
+    message: 'Au moins un champ doit etre fourni',
+  });
