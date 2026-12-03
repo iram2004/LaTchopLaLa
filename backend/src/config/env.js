@@ -19,14 +19,14 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().default(1025),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  MAIL_FROM: z.string().default('MealGo <no-reply@mealgo.local>'),
+  MAIL_FROM: z.string().default('LaTchopLaLa <no-reply@latchoplala.local>'),
   UPLOAD_DIR: z.string().default('../uploads'),
 });
 
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   // eslint-disable-next-line no-console
-  console.error('Variables d\'environnement invalides :', parsed.error.flatten().fieldErrors);
+  console.error("Variables d'environnement invalides :", parsed.error.flatten().fieldErrors);
   process.exit(1);
 }
 

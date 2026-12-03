@@ -4,6 +4,6 @@ import { logger } from './core/logger.js';
 import { startJobs } from './jobs/index.js';
 
 app.listen(env.PORT, () => {
-  logger.info(`API MealGo demarree sur le port ${env.PORT}`);
+  logger.info(`API LaTchopLaLa demarree sur le port ${env.PORT}`);
   startJobs();
 });

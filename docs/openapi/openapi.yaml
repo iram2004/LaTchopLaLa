@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: MealGo API
+  title: LaTchopLaLa API
   version: 0.1.0
   description: |
     Contrat d'API de LaTchopLaLa Les chemins sont decrits par module dans docs/openapi/paths/*.yaml

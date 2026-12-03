@@ -1,7 +1,7 @@
 // Proprietaire : A. Un restaurant de demonstration avec categories et plats.
 // Ordre garanti par le prefixe numerique du nom de fichier (01 = comptes, 02 = restaurants).
 export default async function seed(prisma) {
-  const owner = await prisma.user.findUnique({ where: { email: 'resto@mealgo.test' } });
+  const owner = await prisma.user.findUnique({ where: { email: 'resto@latchoplala.test' } });
   if (!owner || (await prisma.restaurant.count()) > 0) return;
 
   await prisma.restaurant.create({

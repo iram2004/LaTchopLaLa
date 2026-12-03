@@ -1,8 +1,8 @@
 {
-  "name": "mealgo",
+  "name": "latchoplala",
   "private": true,
   "version": "0.1.0",
-  "description": "MealGo - plateforme de livraison de repas en ligne (monorepo)",
+  "description": "LaTchopLaLa - plateforme de livraison de repas en ligne (monorepo)",
   "scripts": {
     "prepare": "husky",
     "format": "prettier --write \"{backend,frontend}/**/*.{js,jsx,json,md,css}\" --ignore-path .gitignore"
