@@ -3,7 +3,7 @@ info:
   title: MealGo API
   version: 0.1.0
   description: |
-    Contrat d'API de MealGo. Les chemins sont decrits par module dans docs/openapi/paths/*.yaml
+    Contrat d'API de LaTchopLaLa Les chemins sont decrits par module dans docs/openapi/paths/*.yaml
     (un fichier par proprietaire, pour eviter les conflits Git) ; ce fichier porte les elements
     communs. L'assemblage en un seul fichier est une tache B du jour 4.
 servers:
