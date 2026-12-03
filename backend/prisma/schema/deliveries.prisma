@@ -1,0 +1,59 @@
+// Proprietaire : B (iram2004). Les migrations sont generees par A.
+// (Review est dans orders.prisma : le module reviews appartient a A)
+
+enum DeliveryStatus {
+  AVAILABLE
+  ACCEPTED
+  PICKED_UP
+  DELIVERING
+  DELIVERED
+}
+
+model Delivery {
+  id               String         @id @default(uuid()) @db.Uuid
+  orderId          String         @unique @map("order_id") @db.Uuid // une livraison par commande
+  courierId        String?        @map("courier_id") @db.Uuid
+  status           DeliveryStatus @default(AVAILABLE)
+  confirmationCode String         @map("confirmation_code") // code a 4 chiffres (F-45)
+  acceptedAt       DateTime?      @map("accepted_at")
+  pickedUpAt       DateTime?      @map("picked_up_at")
+  deliveredAt      DateTime?      @map("delivered_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  order   Order @relation(fields: [orderId], references: [id])
+  courier User? @relation(fields: [courierId], references: [id])
+
+  @@index([status])
+  @@map("deliveries")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  content   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model Complaint {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  status    String   @default("OPEN") // OPEN | IN_PROGRESS | CLOSED
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  order  Order @relation(fields: [orderId], references: [id])
+  author User  @relation(fields: [authorId], references: [id])
+
+  @@map("complaints")
+}

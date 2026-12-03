@@ -1,0 +1,21 @@
+# Fragment OpenAPI "auth" - proprietaire : A
+paths:
+  /auth/register:
+    post:
+      summary: Creer un compte client (F-01)
+      responses:
+        '201': { description: Compte cree }
+        '400': { description: Donnees invalides }
+        '409': { description: E-mail deja utilise }
+  /auth/login:
+    post:
+      summary: Connexion (F-02)
+      responses:
+        '200': { description: Jetons d'acces et de renouvellement }
+        '401': { description: Identifiants invalides }
+  /auth/refresh:
+    post:
+      summary: Renouveler le jeton d'acces
+      responses:
+        '200': { description: Nouveau jeton }
+        '401': { description: Jeton de renouvellement invalide }

@@ -1,0 +1,10 @@
+// FIGE apres le jour 1 matin. Prisma >= 6.7 : schema multi-fichiers (dossier prisma/schema).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

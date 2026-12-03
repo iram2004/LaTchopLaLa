@@ -1,0 +1,69 @@
+// Proprietaire : A (kingrio48)
+
+enum RestaurantStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+model Restaurant {
+  id            String           @id @default(uuid()) @db.Uuid
+  ownerId       String           @map("owner_id") @db.Uuid
+  name          String
+  description   String?
+  cuisine       String?
+  photo         String?
+  openingHours  Json?            @map("opening_hours")
+  deliveryZone  String?          @map("delivery_zone")
+  deliveryFee   Int              @default(0) @map("delivery_fee") // plus petite unite monetaire
+  estimatedMins Int              @default(30) @map("estimated_mins")
+  isOpen        Boolean          @default(false) @map("is_open")
+  status        RestaurantStatus @default(PENDING)
+  avgRating     Float            @default(0) @map("avg_rating")
+  ratingCount   Int              @default(0) @map("rating_count")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  owner      User       @relation(fields: [ownerId], references: [id])
+  categories Category[]
+  orders     Order[]
+  reviews    Review[]
+  carts      Cart[]
+
+  @@index([status])
+  @@map("restaurants")
+}
+
+model Category {
+  id           String   @id @default(uuid()) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  name         String
+  position     Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dishes     Dish[]
+
+  @@map("categories")
+}
+
+model Dish {
+  id          String   @id @default(uuid()) @db.Uuid
+  categoryId  String   @map("category_id") @db.Uuid
+  name        String
+  description String?
+  price       Int // >= 0, plus petite unite monetaire
+  photo       String?
+  available   Boolean  @default(true)
+  hidden      Boolean  @default(false) // un plat masque ne peut plus etre commande (F-14)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+
+  @@index([categoryId])
+  @@map("dishes")
+}

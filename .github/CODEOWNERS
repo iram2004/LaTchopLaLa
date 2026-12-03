@@ -1,0 +1,33 @@
+# A = kingrio48 (backend coeur) | B = iram2004 (paiement, livraison) | C = jasonkana0 (frontend)
+
+# Par defaut : tout le monde peut etre sollicite
+*                                   @kingrio48 @iram2004 @jasonkana0
+
+# Backend - Zone A
+/backend/prisma/                    @kingrio48
+/backend/src/modules/auth/          @kingrio48
+/backend/src/modules/restaurants/   @kingrio48
+/backend/src/modules/menus/         @kingrio48
+/backend/src/modules/cart/          @kingrio48
+/backend/src/modules/orders/        @kingrio48
+/backend/src/modules/reviews/       @kingrio48
+
+# Backend - Zone B
+/backend/src/modules/payments/      @iram2004
+/backend/src/modules/deliveries/    @iram2004
+/backend/src/modules/notifications/ @iram2004
+/backend/src/modules/admin/         @iram2004
+/backend/src/jobs/                  @iram2004
+/.github/                           @iram2004
+
+# Socle partage (modification = 2 relecteurs)
+/backend/src/core/                  @kingrio48 @iram2004
+/backend/src/app.js                 @kingrio48 @iram2004
+/backend/src/server.js              @kingrio48 @iram2004
+/backend/src/config/                @kingrio48 @iram2004
+
+# Frontend - Zone C
+/frontend/                          @jasonkana0
+
+# Documentation
+/docs/reports/                      @kingrio48

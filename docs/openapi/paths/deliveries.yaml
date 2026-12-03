@@ -1,0 +1,4 @@
+# Fragment OpenAPI "deliveries" - proprietaire : B
+# Format : cle "paths:" standard. Renseigner les endpoints du module avant de coder
+# (contrat d'abord : le frontend s'appuie dessus).
+paths: {}
