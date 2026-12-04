@@ -1,4 +1,5 @@
-// Fournisseurs globaux (contexte d'authentification, etc.). A completer par C.
+import { CartProvider } from '../features/cart/CartContext.jsx';
+
 export function Providers({ children }) {
-  return children;
+  return <CartProvider>{children}</CartProvider>;
 }
