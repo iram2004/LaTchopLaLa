@@ -5,7 +5,25 @@ const BASE = '/api/v1';
 let accessToken = null;
 export const setAccessToken = (token) => {
   accessToken = token;
+  if (!token) setActiveRole(null);
 };
+
+const ACTIVE_ROLE_KEY = 'latchoplala-active-role';
+
+export function setActiveRole(role) {
+  if (typeof window === 'undefined') return;
+  if (role) window.sessionStorage.setItem(ACTIVE_ROLE_KEY, role);
+  else window.sessionStorage.removeItem(ACTIVE_ROLE_KEY);
+}
+
+export function getActiveRole() {
+  if (typeof window === 'undefined') return null;
+  return window.sessionStorage.getItem(ACTIVE_ROLE_KEY);
+}
+
+export function getAccessToken() {
+  return accessToken;
+}
 
 export async function api(path, { method = 'GET', body, headers } = {}) {
   const res = await fetch(`${BASE}${path}`, {
