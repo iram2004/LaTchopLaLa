@@ -5103,9 +5103,13 @@ textarea:focus-visible {
   background: #ffffff;
   cursor: pointer;
   text-align: left;
+<<<<<<< HEAD
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
+=======
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+>>>>>>> origin/main
 }
 
 .admin-action-card:hover {
@@ -6059,6 +6063,7 @@ textarea:focus-visible {
     display: none;
   }
 }
+<<<<<<< HEAD
 
 /* ---------- Branchement API : commande, suivi, pagination (ajouts) ---------- */
 .page-loading {
@@ -7236,3 +7241,5 @@ textarea:focus-visible {
   border: 0;
   white-space: nowrap;
 }
+=======
+>>>>>>> origin/main

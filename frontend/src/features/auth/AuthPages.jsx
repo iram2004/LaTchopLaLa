@@ -1,7 +1,13 @@
+<<<<<<< HEAD
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/api/client.js';
 import { roleDestinations, useAuth } from '../../app/providers.jsx';
+=======
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, setAccessToken, setActiveRole } from '../../shared/api/client.js';
+>>>>>>> origin/main
 import { Button } from '../../shared/components/Button.jsx';
 import { Icon } from '../../shared/components/Icon.jsx';
 import { AuthHeader, Footer } from '../catalog/LandingPage.jsx';
@@ -211,6 +217,16 @@ export function LoginPage() {
     setMessage('');
   }
 
+  function enterDemo() {
+    const role = profile.toUpperCase();
+    const destination = profiles.find((item) => item.value.toUpperCase() === role)?.destination ?? '/';
+    setAccessToken('demo-session');
+    setActiveRole(role);
+    setErrors({});
+    setMessage('');
+    navigate(destination, { replace: true });
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     const nextErrors = validateLogin(values);
@@ -220,6 +236,7 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
+<<<<<<< HEAD
       const user = await login(values.email.trim(), values.password);
       // Le role vient du serveur : le profil choisi n'est qu'une indication visuelle.
       const from = location.state?.from;
@@ -228,6 +245,34 @@ export function LoginPage() {
           ? from
           : (roleDestinations[user.role] ?? '/');
       navigate(destination, { replace: true });
+=======
+      const response = await api('/auth/login', {
+        method: 'POST',
+        body: { email: values.email.trim(), password: values.password },
+      });
+      if (!response?.accessToken) {
+        throw new Error('La réponse du serveur ne contient pas de jeton de connexion valide.');
+      }
+      setAccessToken(response.accessToken);
+      const requestedRole = profile.toUpperCase();
+      const apiRole = response.role ?? response.user?.role;
+      if (!apiRole) {
+        setAccessToken(null);
+        const error = new Error('Le serveur n’a pas précisé le rôle associé à ce compte.');
+        error.status = 400;
+        throw error;
+      }
+      const resolvedRole = String(apiRole).toUpperCase();
+      const selectedProfile = profiles.find((item) => item.value.toUpperCase() === resolvedRole);
+      if (!selectedProfile || resolvedRole !== requestedRole) {
+        setAccessToken(null);
+        const error = new Error('Le profil choisi ne correspond pas au rôle de ce compte.');
+        error.status = 400;
+        throw error;
+      }
+      setActiveRole(resolvedRole);
+      navigate(selectedProfile.destination, { replace: true });
+>>>>>>> origin/main
     } catch (error) {
       setMessage(getAuthError(error, 'Connexion impossible. Vérifiez vos identifiants.', 'login'));
     } finally {
@@ -270,6 +315,11 @@ export function LoginPage() {
           {submitting ? 'Connexion en cours…' : 'Se connecter'}
           {!submitting && <Icon name="arrowRight" size={18} />}
         </Button>
+        {import.meta.env.DEV && (
+          <Button className="auth-demo-button" onClick={enterDemo} variant="outline">
+            Ouvrir la démo locale
+          </Button>
+        )}
       </form>
       <p className="auth-card__switch">
         Pas encore de compte ? <Link to="/inscription">S’inscrire</Link>

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { CartProvider } from '../features/cart/CartContext.jsx';
+<<<<<<< HEAD
 import {
   api,
   clearSession,
@@ -12,12 +13,19 @@ import {
 } from '../shared/api/client.js';
 
 export const roleDestinations = {
+=======
+import { Navigate, useLocation } from 'react-router-dom';
+import { getAccessToken, getActiveRole } from '../shared/api/client.js';
+
+const roleDestinations = {
+>>>>>>> origin/main
   CLIENT: '/',
   RESTAURATEUR: '/restaurateur',
   COURIER: '/livreur',
   ADMIN: '/admin',
 };
 
+<<<<<<< HEAD
 const AuthContext = createContext(null);
 
 // Session : jeton d'acces (sessionStorage), refresh token (localStorage, 7 jours, revocable).
@@ -106,6 +114,20 @@ export function RoleGate({ role, children }) {
   if (!roles.includes(user.role)) {
     return <Navigate replace to={roleDestinations[user.role] ?? '/'} />;
   }
+=======
+export function RoleGate({ role, children }) {
+  const location = useLocation();
+  const activeRole = getActiveRole();
+
+  if (!getAccessToken() || !activeRole) {
+    return <Navigate replace state={{ from: location.pathname }} to="/connexion" />;
+  }
+
+  if (activeRole !== role) {
+    return <Navigate replace to={roleDestinations[activeRole] ?? '/'} />;
+  }
+
+>>>>>>> origin/main
   return children;
 }
 
