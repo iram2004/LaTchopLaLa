@@ -1,6 +1,13 @@
+<<<<<<< HEAD
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../shared/api/client.js';
+import { roleDestinations, useAuth } from '../../app/providers.jsx';
+=======
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, setAccessToken, setActiveRole } from '../../shared/api/client.js';
+>>>>>>> origin/main
 import { Button } from '../../shared/components/Button.jsx';
 import { Icon } from '../../shared/components/Icon.jsx';
 import { AuthHeader, Footer } from '../catalog/LandingPage.jsx';
@@ -36,9 +43,9 @@ function FormField({
       <div className={`auth-field__control${error ? ' auth-field__control--error' : ''}`}>
         {prefix && <span className="auth-field__prefix">{prefix}</span>}
         <input
-          aria-describedby={[hint ? hintId : null, error ? errorId : null]
-            .filter(Boolean)
-            .join(' ') || undefined}
+          aria-describedby={
+            [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
+          }
           aria-invalid={Boolean(error)}
           autoComplete={autoComplete}
           id={id}
@@ -63,15 +70,7 @@ function FormField({
   );
 }
 
-function PasswordField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-  autoComplete,
-  placeholder,
-}) {
+function PasswordField({ id, label, value, onChange, error, autoComplete, placeholder }) {
   const [visible, setVisible] = useState(false);
   const errorId = `${id}-error`;
 
@@ -80,7 +79,9 @@ function PasswordField({
       <label className="auth-field__label" htmlFor={id}>
         {label}
       </label>
-      <div className={`auth-field__control auth-field__control--password${error ? ' auth-field__control--error' : ''}`}>
+      <div
+        className={`auth-field__control auth-field__control--password${error ? ' auth-field__control--error' : ''}`}
+      >
         <input
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
@@ -133,7 +134,10 @@ function ProfileSelector({ value, onChange }) {
 
 function Feedback({ children, kind = 'error' }) {
   return (
-    <p className={`auth-feedback auth-feedback--${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
+    <p
+      className={`auth-feedback auth-feedback--${kind}`}
+      role={kind === 'error' ? 'alert' : 'status'}
+    >
       {children}
     </p>
   );
@@ -147,7 +151,10 @@ function getAuthError(error, fallback, action) {
     return 'Cette adresse e-mail est déjà utilisée.';
   }
   if (error.status === 403) {
-    return 'Votre accès est refusé. Vérifiez que votre compte a été validé.';
+    return error.message || 'Votre accès est refusé. Vérifiez que votre compte a été validé.';
+  }
+  if (error.status === 429) {
+    return 'Trop de tentatives. Patientez quelques minutes avant de réessayer.';
   }
   if (!error.status || error.status >= 500) {
     return 'Le service d’authentification est temporairement indisponible. Réessayez plus tard.';
@@ -196,6 +203,8 @@ function validateLogin(values) {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
   const [profile, setProfile] = useState('client');
   const [values, setValues] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -227,6 +236,16 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
+<<<<<<< HEAD
+      const user = await login(values.email.trim(), values.password);
+      // Le role vient du serveur : le profil choisi n'est qu'une indication visuelle.
+      const from = location.state?.from;
+      const destination =
+        user.role === 'CLIENT' && from && !from.startsWith('/connexion')
+          ? from
+          : (roleDestinations[user.role] ?? '/');
+      navigate(destination, { replace: true });
+=======
       const response = await api('/auth/login', {
         method: 'POST',
         body: { email: values.email.trim(), password: values.password },
@@ -253,10 +272,9 @@ export function LoginPage() {
       }
       setActiveRole(resolvedRole);
       navigate(selectedProfile.destination, { replace: true });
+>>>>>>> origin/main
     } catch (error) {
-      setMessage(
-        getAuthError(error, 'Connexion impossible. Vérifiez vos identifiants.', 'login'),
-      );
+      setMessage(getAuthError(error, 'Connexion impossible. Vérifiez vos identifiants.', 'login'));
     } finally {
       setSubmitting(false);
     }
@@ -338,8 +356,8 @@ function validateRegistration(values) {
     errors.phone = 'Entrez un numéro camerounais valide au format 6XX XX XX XX.';
   }
 
-  if (values.password.length < 6) {
-    errors.password = 'Le mot de passe doit contenir au moins 6 caractères.';
+  if (values.password.length < 8) {
+    errors.password = 'Le mot de passe doit contenir au moins 8 caractères.';
   }
   if (!values.confirmPassword) {
     errors.confirmPassword = 'Confirmez votre mot de passe.';
@@ -409,7 +427,11 @@ export function RegisterPage() {
       });
     } catch (error) {
       setMessage(
-        getAuthError(error, 'Inscription impossible. Vérifiez les informations saisies.', 'register'),
+        getAuthError(
+          error,
+          'Inscription impossible. Vérifiez les informations saisies.',
+          'register',
+        ),
       );
     } finally {
       setSubmitting(false);
@@ -459,7 +481,7 @@ export function RegisterPage() {
           id="register-password"
           label="Mot de passe"
           onChange={(event) => updateField('password', event.target.value)}
-          placeholder="6 caractères minimum"
+          placeholder="8 caractères minimum"
           value={values.password}
         />
         <PasswordField
@@ -510,7 +532,10 @@ export function RegisterPage() {
           <Icon className="auth-professional__arrow" name="arrowRight" size={19} />
         </Link>
         <Link className="auth-professional__card" to="/inscription/livreur">
-          <span aria-hidden="true" className="auth-professional__icon auth-professional__icon--green">
+          <span
+            aria-hidden="true"
+            className="auth-professional__icon auth-professional__icon--green"
+          >
             <Icon name="truck" size={21} />
           </span>
           <span>
@@ -535,17 +560,372 @@ export function PendingAuthPage({
   actionLabel = 'Retour à l’inscription',
 }) {
   return (
-    <AuthShell
-      compact
-      description={description}
-      title={title}
-    >
+    <AuthShell compact description={description} title={title}>
       <div className="auth-pending">
         <p>{statusMessage}</p>
         <Link className="button button--primary" to={actionHref}>
           {actionLabel}
         </Link>
       </div>
+    </AuthShell>
+  );
+}
+
+const PARTNER_PENDING_FEEDBACK =
+  'Votre compte est en cours de validation. Vous recevrez un e-mail.';
+
+// F-04 : inscription restaurateur ou livreur, compte inactif jusqu'a validation par l'admin.
+export function PartnerRegisterPage({ role }) {
+  const isCourier = role === 'COURIER';
+  const [values, setValues] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    zone: '',
+    password: '',
+    confirmPassword: '',
+    acceptedTerms: false,
+  });
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState('');
+  const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  function updateField(field, value) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: '' }));
+    setMessage('');
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const nextErrors = validateRegistration(values);
+    if (isCourier && !values.zone.trim()) nextErrors.zone = 'Indiquez votre zone de livraison.';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    setSubmitting(true);
+    try {
+      const result = await api('/auth/register/partner', {
+        method: 'POST',
+        body: {
+          role,
+          name: values.name.trim(),
+          email: values.email.trim(),
+          phone: `+237${normalizePhone(values.phone)}`,
+          password: values.password,
+          ...(values.zone.trim() && { zone: values.zone.trim() }),
+        },
+      });
+      setSuccess(true);
+      // Message renvoye par l'API (compte en attente de validation par l'administrateur).
+      setMessage(result?.message ?? PARTNER_PENDING_FEEDBACK);
+    } catch (error) {
+      setSuccess(false);
+      setMessage(getAuthError(error, 'Inscription impossible.', 'register'));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      description={
+        isCourier
+          ? 'Livrez selon vos disponibilités. Votre compte sera validé par notre équipe.'
+          : 'Gérez votre restaurant et vos commandes. Votre compte sera validé par notre équipe.'
+      }
+      title={isCourier ? 'Inscription Livreur' : 'Inscription Restaurateur'}
+    >
+      {success ? (
+        <div className="auth-pending">
+          <Feedback kind="success">{message}</Feedback>
+          <p className="auth-pending__hint">
+            Un administrateur va vérifier votre demande. Vous pourrez vous connecter dès que votre
+            compte sera validé.
+          </p>
+          <Link className="button button--primary" to="/connexion">
+            Retour à la connexion
+          </Link>
+        </div>
+      ) : (
+        <form className="auth-form" noValidate onSubmit={handleSubmit}>
+          <FormField
+            autoComplete="name"
+            error={errors.name}
+            id="partner-name"
+            label={isCourier ? 'Nom complet' : 'Nom du gérant'}
+            onChange={(event) => updateField('name', event.target.value)}
+            value={values.name}
+          />
+          <FormField
+            autoComplete="email"
+            error={errors.email}
+            id="partner-email"
+            label="Adresse e-mail"
+            onChange={(event) => updateField('email', event.target.value)}
+            type="email"
+            value={values.email}
+          />
+          <FormField
+            error={errors.phone}
+            id="partner-phone"
+            inputMode="tel"
+            label="Numéro de téléphone"
+            onChange={(event) =>
+              updateField('phone', formatPhone(normalizePhone(event.target.value).slice(0, 9)))
+            }
+            placeholder="6XX XX XX XX"
+            prefix="+237"
+            type="tel"
+            value={values.phone}
+          />
+          <FormField
+            error={errors.zone}
+            id="partner-zone"
+            label={isCourier ? 'Zone de livraison' : 'Quartier du restaurant (facultatif)'}
+            onChange={(event) => updateField('zone', event.target.value)}
+            placeholder="Ex. Centre-ville"
+            value={values.zone}
+          />
+          <PasswordField
+            autoComplete="new-password"
+            error={errors.password}
+            id="partner-password"
+            label="Mot de passe"
+            onChange={(event) => updateField('password', event.target.value)}
+            placeholder="8 caractères minimum"
+            value={values.password}
+          />
+          <PasswordField
+            autoComplete="new-password"
+            error={errors.confirmPassword}
+            id="partner-confirm-password"
+            label="Confirmer le mot de passe"
+            onChange={(event) => updateField('confirmPassword', event.target.value)}
+            value={values.confirmPassword}
+          />
+          <div className="auth-terms">
+            <input
+              checked={values.acceptedTerms}
+              id="partner-terms"
+              onChange={(event) => updateField('acceptedTerms', event.target.checked)}
+              type="checkbox"
+            />
+            <label htmlFor="partner-terms">J’accepte les conditions d’utilisation.</label>
+          </div>
+          {errors.acceptedTerms && <p className="auth-field__error">{errors.acceptedTerms}</p>}
+          {message && <Feedback>{message}</Feedback>}
+          <Button className="auth-submit" disabled={submitting} type="submit">
+            {submitting ? 'Envoi…' : 'Envoyer ma demande'}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+// F-03 : demande de lien de reinitialisation (valable 1 h, usage unique).
+// F-03 : mot de passe oublie en 3 etapes : e-mail -> code a 6 chiffres -> nouveau mot de passe.
+// Le code (15 min, 5 essais) est verifie cote serveur ; le mot de passe n'est jamais envoye par e-mail.
+const RESEND_DELAY_S = 60;
+
+export function ForgotPasswordPage() {
+  const navigate = useNavigate();
+  const [step, setStep] = useState('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [message, setMessage] = useState('');
+  const [kind, setKind] = useState('success');
+  const [cooldown, setCooldown] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setTimeout(() => setCooldown((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  async function sendCode(event) {
+    event?.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setKind('error');
+      setMessage('Saisissez une adresse e-mail valide.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim() } });
+      setKind('success');
+      setMessage(
+        'Si un compte existe pour cette adresse, un code à 6 chiffres valable 15 minutes vient d’être envoyé.',
+      );
+      setStep('code');
+      setCooldown(RESEND_DELAY_S);
+    } catch (error) {
+      setKind('error');
+      setMessage(getAuthError(error, 'Demande impossible.', 'forgot'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyCode(event) {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(code.trim())) {
+      setKind('error');
+      setMessage('Le code contient 6 chiffres.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { resetToken } = await api('/auth/forgot-password/verify', {
+        method: 'POST',
+        body: { email: email.trim(), code: code.trim() },
+      });
+      // Le jeton a usage unique passe par l'etat de navigation (pas dans l'URL ni l'historique).
+      navigate('/reset-password', { state: { token: resetToken } });
+    } catch (error) {
+      setKind('error');
+      setMessage(getAuthError(error, 'Code invalide ou expiré.', 'verify'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      compact
+      description={
+        step === 'email'
+          ? 'Recevez un code de vérification par e-mail.'
+          : `Saisissez le code envoyé à ${email.trim()}.`
+      }
+      title="Mot de passe oublié"
+    >
+      {step === 'email' ? (
+        <form className="auth-form" noValidate onSubmit={sendCode}>
+          <FormField
+            autoComplete="email"
+            id="forgot-email"
+            label="Adresse e-mail"
+            onChange={(event) => setEmail(event.target.value)}
+            type="email"
+            value={email}
+          />
+          {message && <Feedback kind={kind}>{message}</Feedback>}
+          <Button className="auth-submit" disabled={busy} type="submit">
+            Recevoir un code
+          </Button>
+        </form>
+      ) : (
+        <form className="auth-form" noValidate onSubmit={verifyCode}>
+          <FormField
+            autoComplete="one-time-code"
+            hint="Valable 15 minutes, 5 essais maximum."
+            id="forgot-code"
+            inputMode="numeric"
+            label="Code de vérification"
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="000000"
+            value={code}
+          />
+          {message && <Feedback kind={kind}>{message}</Feedback>}
+          <Button className="auth-submit" disabled={busy} type="submit">
+            Vérifier le code
+          </Button>
+          <button
+            className="auth-link-button"
+            disabled={cooldown > 0 || busy}
+            onClick={() => sendCode()}
+            type="button"
+          >
+            {cooldown > 0 ? `Renvoyer le code (${cooldown} s)` : 'Renvoyer le code'}
+          </button>
+          <button
+            className="auth-link-button"
+            onClick={() => {
+              setStep('email');
+              setCode('');
+              setMessage('');
+            }}
+            type="button"
+          >
+            Changer d’adresse e-mail
+          </button>
+        </form>
+      )}
+      <p className="auth-card__switch">
+        <Link to="/connexion">Retour à la connexion</Link>
+      </p>
+    </AuthShell>
+  );
+}
+
+export function ResetPasswordPage() {
+  const [params] = useSearchParams();
+  const location = useLocation();
+  // Jeton issu de la verification du code (etat de navigation) ou de l'ancien lien e-mail.
+  const token = location.state?.token ?? params.get('token') ?? '';
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [message, setMessage] = useState('');
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (password.length < 8)
+      return setMessage('Le mot de passe doit contenir au moins 8 caractères.');
+    if (password !== confirm) return setMessage('Les mots de passe ne correspondent pas.');
+    try {
+      await api('/auth/reset-password', { method: 'POST', body: { token, newPassword: password } });
+      setDone(true);
+    } catch (error) {
+      setMessage(getAuthError(error, 'Lien invalide ou expiré.', 'reset'));
+    }
+    return undefined;
+  }
+
+  return (
+    <AuthShell
+      compact
+      description="Choisissez un nouveau mot de passe."
+      title="Nouveau mot de passe"
+    >
+      {done ? (
+        <div className="auth-pending">
+          <Feedback kind="success">Mot de passe modifié. Vous pouvez vous connecter.</Feedback>
+          <Link className="button button--primary" to="/connexion">
+            Se connecter
+          </Link>
+        </div>
+      ) : (
+        <form className="auth-form" noValidate onSubmit={handleSubmit}>
+          <PasswordField
+            autoComplete="new-password"
+            id="reset-password"
+            label="Nouveau mot de passe"
+            onChange={(event) => setPassword(event.target.value)}
+            value={password}
+          />
+          <PasswordField
+            autoComplete="new-password"
+            id="reset-confirm"
+            label="Confirmer le mot de passe"
+            onChange={(event) => setConfirm(event.target.value)}
+            value={confirm}
+          />
+          {!token && (
+            <Feedback>
+              Session de réinitialisation absente :{' '}
+              <Link to="/mot-de-passe-oublie">demandez un code</Link>.
+            </Feedback>
+          )}
+          {message && <Feedback>{message}</Feedback>}
+          <Button className="auth-submit" disabled={!token} type="submit">
+            Enregistrer
+          </Button>
+        </form>
+      )}
     </AuthShell>
   );
 }

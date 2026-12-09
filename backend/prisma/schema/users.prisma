@@ -24,19 +24,21 @@ model User {
   failedLogins Int        @default(0) @map("failed_logins")
   lockedUntil  DateTime?  @map("locked_until")
   isAvailable  Boolean    @default(false) @map("is_available") // livreur disponible
+  zone         String? // zone de livraison du livreur (null = toutes zones)
   createdAt    DateTime   @default(now()) @map("created_at")
   updatedAt    DateTime   @updatedAt @map("updated_at")
 
-  addresses     Address[]
-  restaurants   Restaurant[]
-  orders        Order[]
-  deliveries    Delivery[]
-  reviews       Review[]
-  notifications Notification[]
-  complaints    Complaint[]
-  refreshTokens RefreshToken[]
-  resetTokens   PasswordResetToken[]
-  cart          Cart?
+  addresses         Address[]
+  restaurants       Restaurant[]
+  orders            Order[]
+  deliveries        Delivery[]
+  reviews           Review[]
+  notifications     Notification[]
+  complaints        Complaint[]
+  complaintMessages ComplaintMessage[]
+  refreshTokens     RefreshToken[]
+  resetTokens       PasswordResetToken[]
+  cart              Cart?
 
   @@map("users")
 }
@@ -80,6 +82,10 @@ model PasswordResetToken {
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at") // 1 heure (F-03)
   usedAt    DateTime? @map("used_at") // usage unique
+  // Variante par code a 6 chiffres : seul le hachage HMAC est stocke, 15 min, 5 essais max.
+  codeHash      String?   @map("code_hash")
+  codeExpiresAt DateTime? @map("code_expires_at")
+  attempts      Int       @default(0)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 

@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+// Espace livreur sous /livreur (role COURIER uniquement).
+import { CourierPage } from '../../features/courier/CourierPage.jsx';
+import { RoleGate } from '../providers.jsx';
+=======
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../shared/components/Button.jsx';
@@ -198,11 +203,20 @@ function ActiveCourse({ course, stage, code, setCode, onNext, onConfirm }) {
     </section>
   );
 }
+>>>>>>> origin/main
 
 export const courierRoutes = [
   {
     path: '/livreur',
+<<<<<<< HEAD
+    element: (
+      <RoleGate role="COURIER">
+        <CourierPage />
+      </RoleGate>
+    ),
+=======
     element: <RoleGate role="COURIER"><CourierPage /></RoleGate>,
+>>>>>>> origin/main
   },
 ];
 

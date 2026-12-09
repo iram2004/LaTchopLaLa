@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+// Espace restaurateur sous /restaurateur (role RESTAURATEUR uniquement).
+import { RestaurateurPage } from '../../features/restaurateur/RestaurateurPage.jsx';
+import { RoleGate } from '../providers.jsx';
+=======
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../shared/components/Button.jsx';
@@ -162,11 +167,20 @@ function ActionDialog({ title, description, reason, setReason, onCancel, onConfi
     </div>
   );
 }
+>>>>>>> origin/main
 
 export const restaurateurRoutes = [
   {
     path: '/restaurateur',
+<<<<<<< HEAD
+    element: (
+      <RoleGate role="RESTAURATEUR">
+        <RestaurateurPage />
+      </RoleGate>
+    ),
+=======
     element: <RoleGate role="RESTAURATEUR"><RestaurateurPage /></RoleGate>,
+>>>>>>> origin/main
   },
 ];
 
