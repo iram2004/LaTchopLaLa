@@ -1,18 +1,26 @@
 // Logique metier du module "auth" (acces base via prisma depuis ../../core/prisma.js).
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import { env } from '../../config/env.js';
-import { AppError, badRequest, conflict, unauthorized } from '../../core/errors.js';
+import { badRequest, conflict, notFound, unauthorized } from '../../core/errors.js';
 import { logger } from '../../core/logger.js';
 import { prisma } from '../../core/prisma.js';
+import { createMailTransport } from '../notifications/mailer.js';
+import { notifyAdmins } from '../notifications/service.js';
+import { PARTNER_PENDING_MESSAGE, buildWelcomeEmail } from '../notifications/templates/welcome.js';
 
 const AUTH_FAILURE_MESSAGE = 'Identifiants invalides';
 const MAX_FAILED_LOGINS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+// Reinitialisation par code : 6 chiffres, 15 min, 5 essais, renvoi possible apres 60 s.
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const RESET_CODE_MAX_ATTEMPTS = 5;
+const RESET_CODE_RESEND_MS = 60 * 1000;
+const RESET_CODE_ERROR = 'Code invalide ou expire';
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
@@ -22,7 +30,10 @@ const publicUser = (user) => ({
   email: user.email,
   phone: user.phone,
   role: user.role,
+  status: user.status,
 });
+
+const PARTNER_ROLE_LABELS = { RESTAURATEUR: 'restaurateur', COURIER: 'livreur' };
 
 export function createAuthService({
   database = prisma,
@@ -32,14 +43,25 @@ export function createAuthService({
   config = env,
   now = () => new Date(),
 } = {}) {
-  const mailTransport = mailer.createTransport({
-    host: config.SMTP_HOST,
-    port: config.SMTP_PORT,
-    secure: config.SMTP_PORT === 465,
-    ...(config.SMTP_USER && config.SMTP_PASS
-      ? { auth: { user: config.SMTP_USER, pass: config.SMTP_PASS } }
-      : {}),
-  });
+  const transport = createMailTransport(config, mailer);
+  // MAIL_TRANSPORT=log : rien n'est envoye. Hors production, le contenu est journalise pour que
+  // l'equipe puisse lire le code de verification en local ; en production, seulement le sujet.
+  const mailTransport = {
+    async sendMail(message) {
+      const info = await transport.sendMail(message);
+      if (config.MAIL_TRANSPORT === 'log') {
+        const content = config.NODE_ENV === 'production' ? {} : { text: message.text };
+        logger.info(
+          { to: message.to, subject: message.subject, ...content },
+          'E-mail (mode log, non envoye)',
+        );
+      }
+      return info;
+    },
+  };
+  // Un code a 6 chiffres a peu d'entropie : HMAC avec un secret serveur (jamais en clair en base).
+  const hashResetCode = (userId, code) =>
+    createHmac('sha256', config.JWT_ACCESS_SECRET).update(`${userId}:${code}`).digest('hex');
 
   const createRefreshToken = async (transaction, userId) => {
     const createdAt = now();
@@ -65,20 +87,19 @@ export function createAuthService({
     user: publicUser(user),
   });
 
-  const sendRegistrationConfirmation = async (user) => {
+  // E-mail de bienvenue adapte au role. Il n'est envoye qu'une fois, juste apres la creation
+  // du compte, et ne bloque jamais l'inscription : un echec SMTP est seulement journalise.
+  const sendWelcomeEmail = async (user) => {
+    const { subject, text, html } = buildWelcomeEmail(user, { frontendUrl: config.FRONTEND_URL });
     try {
-      await mailTransport.sendMail({
-        from: config.MAIL_FROM,
-        to: user.email,
-        subject: 'Bienvenue sur LaTchopLaLa',
-        text: `Bonjour ${user.name}, votre compte LaTchopLaLa a bien ete cree.`,
-      });
-    } catch {
-      throw new AppError(
-        503,
-        'EMAIL_DELIVERY_FAILED',
-        'Inscription temporairement indisponible : le courriel de confirmation n’a pas pu etre envoye',
+      await mailTransport.sendMail({ from: config.MAIL_FROM, to: user.email, subject, text, html });
+      return true;
+    } catch (error) {
+      logger.error(
+        { userId: user.id, role: user.role, errorCode: error.code, err: error.message },
+        'Echec d’envoi de l’e-mail de bienvenue',
       );
+      return false;
     }
   };
 
@@ -100,35 +121,74 @@ export function createAuthService({
       }
     });
 
-  return {
-    async register(input) {
-      const passwordHash = await password.hash(input.password, 12);
-      let user;
-      try {
-        user = await database.user.create({
-          data: {
-            name: input.name.trim(),
-            email: input.email.trim().toLowerCase(),
-            phone: input.phone.trim(),
-            passwordHash,
-            role: 'CLIENT',
-            status: 'ACTIVE',
-          },
-        });
-      } catch (error) {
-        if (error.code === 'P2002' && String(error.meta?.target).includes('email')) {
-          throw conflict('Cette adresse e-mail est deja utilisee');
-        }
-        throw error;
+  const createAccount = async (input, { role, status, zone }) => {
+    const passwordHash = await password.hash(input.password, 12);
+    let user;
+    try {
+      user = await database.user.create({
+        data: {
+          name: input.name.trim(),
+          email: input.email.trim().toLowerCase(),
+          phone: input.phone.trim(),
+          passwordHash,
+          role,
+          status,
+          ...(zone && { zone }),
+        },
+      });
+    } catch (error) {
+      if (error.code === 'P2002' && String(error.meta?.target).includes('email')) {
+        throw conflict('Cette adresse e-mail est deja utilisee');
       }
+      throw error;
+    }
 
-      try {
-        await sendRegistrationConfirmation(user);
-      } catch (error) {
-        await database.user.delete({ where: { id: user.id } });
-        throw error;
-      }
-      return { user: publicUser(user) };
+    const welcomeEmailSent = await sendWelcomeEmail(user);
+    return { user: publicUser(user), welcomeEmailSent };
+  };
+
+  return {
+    // F-01 : inscription client, compte actif immediatement.
+    async register(input) {
+      return createAccount(input, { role: 'CLIENT', status: 'ACTIVE' });
+    },
+
+    // F-04 : inscription restaurateur ou livreur, compte inactif jusqu'a validation par l'admin.
+    async registerPartner(input) {
+      const result = await createAccount(input, {
+        role: input.role,
+        status: 'PENDING',
+        zone: input.role === 'COURIER' ? input.zone : undefined,
+      });
+      await notifyAdmins({
+        type: 'PARTNER_PENDING',
+        content: `Nouveau compte ${PARTNER_ROLE_LABELS[input.role]} a valider : ${result.user.name} (${result.user.email}).`,
+      });
+      return {
+        ...result,
+        // Feedback affiche tel quel par le frontend.
+        pendingValidation: true,
+        message: `${PARTNER_PENDING_MESSAGE}. Vous recevrez un e-mail.`,
+      };
+    },
+
+    async me(userId) {
+      const user = await database.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          status: true,
+          isAvailable: true,
+          zone: true,
+          createdAt: true,
+        },
+      });
+      if (!user) throw notFound('Utilisateur introuvable');
+      return user;
     },
 
     async login({ email, password: plainPassword }) {
@@ -222,8 +282,19 @@ export function createAuthService({
       });
       if (!user) return;
 
-      const resetToken = randomBytes(32).toString('base64url');
       const currentTime = now();
+      // Renvoi : un nouveau code au plus toutes les 60 s (reponse identique pour ne rien reveler).
+      const latest = await database.passwordResetToken.findFirst({
+        where: { userId: user.id, usedAt: null },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      });
+      if (latest && currentTime.getTime() - latest.createdAt.getTime() < RESET_CODE_RESEND_MS) {
+        return;
+      }
+
+      const resetToken = randomBytes(32).toString('base64url');
+      const resetCode = String(randomInt(0, 1_000_000)).padStart(6, '0');
       const resetRecord = await database.$transaction(async (transaction) => {
         await transaction.passwordResetToken.updateMany({
           where: { userId: user.id, usedAt: null },
@@ -234,6 +305,8 @@ export function createAuthService({
             userId: user.id,
             tokenHash: hashToken(resetToken),
             expiresAt: new Date(currentTime.getTime() + PASSWORD_RESET_TTL_MS),
+            codeHash: hashResetCode(user.id, resetCode),
+            codeExpiresAt: new Date(currentTime.getTime() + RESET_CODE_TTL_MS),
           },
         });
       });
@@ -249,7 +322,13 @@ export function createAuthService({
             `Bonjour ${user.name},`,
             '',
             'Une demande de reinitialisation du mot de passe a ete effectuee pour votre compte.',
-            `Utilisez ce lien dans l’heure : ${resetLink}`,
+            '',
+            `Votre code de verification : ${resetCode}`,
+            'Il est valable 15 minutes et ne peut servir qu’une seule fois.',
+            '',
+            `Vous pouvez aussi utiliser ce lien dans l’heure : ${resetLink}`,
+            '',
+            'LaTchopLaLa ne vous demandera jamais votre mot de passe.',
             '',
             'Si vous n’etes pas a l’origine de cette demande, ignorez ce courriel.',
           ].join('\n'),
@@ -261,6 +340,57 @@ export function createAuthService({
         });
         logger.warn({ errorCode: error.code }, 'Echec d’envoi du courriel de reinitialisation');
       }
+    },
+
+    // Etape 2 : verification du code. En cas de succes, renvoie un jeton de reinitialisation
+    // a usage unique (le code est consomme) utilise ensuite par resetPassword.
+    async verifyPasswordResetCode(email, code) {
+      const currentTime = now();
+      const user = await database.user.findUnique({
+        where: { email: email.toLowerCase() },
+        select: { id: true },
+      });
+      if (!user) throw badRequest(RESET_CODE_ERROR);
+      const record = await database.passwordResetToken.findFirst({
+        where: {
+          userId: user.id,
+          usedAt: null,
+          codeHash: { not: null },
+          codeExpiresAt: { gt: currentTime },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, codeHash: true, attempts: true, expiresAt: true },
+      });
+      if (!record || record.attempts >= RESET_CODE_MAX_ATTEMPTS) {
+        throw badRequest(RESET_CODE_ERROR);
+      }
+
+      if (record.codeHash !== hashResetCode(user.id, code)) {
+        const attempts = record.attempts + 1;
+        await database.passwordResetToken.updateMany({
+          where: { id: record.id, usedAt: null },
+          // Trop d'essais : le code est invalide, il faut en redemander un.
+          data: { attempts, ...(attempts >= RESET_CODE_MAX_ATTEMPTS && { usedAt: currentTime }) },
+        });
+        const remaining = Math.max(RESET_CODE_MAX_ATTEMPTS - attempts, 0);
+        throw badRequest(
+          remaining > 0
+            ? `${RESET_CODE_ERROR} (${remaining} essai(s) restant(s))`
+            : 'Trop d’essais : demandez un nouveau code',
+        );
+      }
+
+      const resetToken = randomBytes(32).toString('base64url');
+      const expiresAt = new Date(
+        Math.min(record.expiresAt.getTime(), currentTime.getTime() + RESET_CODE_TTL_MS),
+      );
+      const updated = await database.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null, codeHash: record.codeHash },
+        // Le code est consomme (codeHash efface) ; le lien precedent est remplace.
+        data: { tokenHash: hashToken(resetToken), codeHash: null, expiresAt },
+      });
+      if (updated.count !== 1) throw badRequest(RESET_CODE_ERROR);
+      return { resetToken, expiresAt };
     },
 
     async resetPassword(resetToken, newPassword) {
@@ -301,5 +431,14 @@ export function createAuthService({
 }
 
 const authService = createAuthService();
-export const { register, login, refresh, logout, requestPasswordReset, resetPassword } =
-  authService;
+export const {
+  register,
+  registerPartner,
+  me,
+  login,
+  refresh,
+  logout,
+  requestPasswordReset,
+  verifyPasswordResetCode,
+  resetPassword,
+} = authService;

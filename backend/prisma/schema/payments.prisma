@@ -6,26 +6,45 @@ enum PaymentStatus {
   SUCCEEDED
   FAILED
   EXPIRED
+  CANCELLED
   PARTIALLY_REFUNDED
   REFUNDED
 }
 
 model Payment {
-  id              String        @id @default(uuid()) @db.Uuid
-  orderId         String        @map("order_id") @db.Uuid
-  provider        String // mock | nom de l'agregateur
-  externalRef     String        @unique @map("external_ref") // reference unique (F-30)
-  amount          Int
-  currency        String        @default("XAF")
-  status          PaymentStatus @default(INITIATED)
-  refundedAmount  Int           @default(0) @map("refunded_amount")
-  webhookPayload  Json?         @map("webhook_payload")
-  lastWebhookAt   DateTime?     @map("last_webhook_at")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  id             String        @id @default(uuid()) @db.Uuid
+  orderId        String        @map("order_id") @db.Uuid
+  provider       String // mock | orange | mtn
+  externalRef    String        @unique @map("external_ref") // reference de transaction unique (F-30)
+  // Mobile Money (Orange Money / MTN MoMo) : numero du payeur. Jamais de code PIN stocke.
+  phoneNumber    String?       @map("phone_number")
+  scenario       String? // simulateur uniquement : SUCCESS, FAILED, INSUFFICIENT_BALANCE...
+  failureReason  String?       @map("failure_reason")
+  expiresAt      DateTime?     @map("expires_at")
+  confirmedAt    DateTime?     @map("confirmed_at")
+  amount         Int
+  currency       String        @default("XAF")
+  status         PaymentStatus @default(INITIATED)
+  refundedAmount Int           @default(0) @map("refunded_amount")
+  webhookPayload Json?         @map("webhook_payload")
+  lastWebhookAt  DateTime?     @map("last_webhook_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
 
   order Order @relation(fields: [orderId], references: [id])
 
   @@index([status])
+  @@index([orderId])
   @@map("payments")
+}
+
+// Reglages de la plateforme modifiables par l'administrateur (ex. paiement a la livraison, F-35)
+model Setting {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
 }
