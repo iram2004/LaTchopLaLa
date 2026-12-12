@@ -9,6 +9,7 @@ import { ORDER_STATUS_LABELS } from '../../shared/constants/orderStatus.js';
 import { usePolling } from '../../shared/hooks/usePolling.js';
 import { useAuth } from '../../app/providers.jsx';
 import { formatOpeningHours } from '../../shared/utils/restaurants.js';
+import { Card, EmptyState, Skeleton, StatusBadge as SharedStatusBadge, Toast } from '../../shared/components/UiPrimitives.jsx';
 
 const sections = [
   { id: 'orders', label: 'Commandes', icon: 'receipt' },
@@ -24,23 +25,12 @@ const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const NEW_CATEGORY = '__new__';
 
 function StatusBadge({ children, kind = 'positive' }) {
-  return (
-    <span className={`restaurant-status restaurant-status--${kind}`}>
-      <Icon name={kind === 'danger' ? 'close' : 'check'} size={15} />
-      {children}
-    </span>
-  );
+  const tone = { positive: 'success', danger: 'danger', neutral: 'neutral' }[kind] ?? 'success';
+  return <SharedStatusBadge className="restaurant-status" tone={tone}>{children}</SharedStatusBadge>;
 }
 
 function Feedback({ children, kind = 'success' }) {
-  return (
-    <p
-      className={`restaurant-feedback restaurant-feedback--${kind}`}
-      role={kind === 'error' ? 'alert' : 'status'}
-    >
-      {children}
-    </p>
-  );
+  return <Toast className={`restaurant-feedback restaurant-feedback--${kind}`} tone={kind === 'error' ? 'danger' : 'success'}>{children}</Toast>;
 }
 
 function checkPhoto(file) {
@@ -119,7 +109,7 @@ function FormModal({ titleId, title, onClose, onSubmit, submitLabel, submitDisab
       <form
         aria-labelledby={titleId}
         aria-modal="true"
-        className="restaurant-dialog"
+        className="restaurant-dialog ui-dialog-panel"
         onSubmit={onSubmit}
         role="dialog"
       >
@@ -155,7 +145,7 @@ function OrderCard({ order, isNew, onStatus, onRefuse }) {
           : null;
 
   return (
-    <article className={`restaurant-order${isNew ? ' restaurant-order--new' : ''}`}>
+    <Card as="article" className={`restaurant-order${isNew ? ' restaurant-order--new' : ''}`}>
       {isNew && (
         <p aria-live="assertive" className="restaurant-order__alert">
           <Icon name="bolt" size={16} /> Nouvelle commande payée
@@ -217,7 +207,7 @@ function OrderCard({ order, isNew, onStatus, onRefuse }) {
           {next.label} <Icon name="arrowRight" size={17} />
         </Button>
       )}
-    </article>
+    </Card>
   );
 }
 
@@ -236,7 +226,7 @@ function ActionDialog({
       <section
         aria-labelledby="restaurant-dialog-title"
         aria-modal="true"
-        className="restaurant-dialog"
+        className="restaurant-dialog ui-dialog-panel"
         role="dialog"
       >
         <h2 id="restaurant-dialog-title">{title}</h2>
@@ -698,14 +688,15 @@ export function RestaurateurPage() {
 
   if (restaurants === null) {
     return (
-      <p className="page-loading" role="status">
-        Chargement de votre espace…
-      </p>
+      <main className="restaurant-loading-screen" role="status">
+        <span className="sr-only">Chargement de votre espace…</span>
+        <Skeleton className="restaurant-loading-screen__skeleton" lines={5} />
+      </main>
     );
   }
 
   return (
-    <main className="restaurant-app">
+    <main className="restaurant-app ui-page-transition">
       <aside className="restaurant-sidebar">
         <a aria-label="LaTchopLaLa, accueil" className="restaurant-brand" href="/">
           <img alt="LaTchop Là Là" src="/latchoplala-logo.jpeg" />
@@ -829,14 +820,13 @@ export function RestaurateurPage() {
           {feedback && <Feedback kind={feedback.kind}>{feedback.text}</Feedback>}
 
           {!restaurant && section !== 'restaurant' && (
-            <div className="restaurant-empty">
-              <h2>Aucun restaurant pour le moment</h2>
-              <p>
-                Créez votre restaurant : il est publié automatiquement dès qu’un plat est
-                disponible.
-              </p>
-              <Button onClick={() => setSection('restaurant')}>Créer mon restaurant</Button>
-            </div>
+            <EmptyState
+              action={<Button onClick={() => setSection('restaurant')}>Créer mon restaurant</Button>}
+              className="restaurant-empty"
+              description="Créez votre restaurant : il sera publié dès qu’un plat sera disponible."
+              illustration="orders"
+              title="Aucun restaurant pour le moment"
+            />
           )}
 
           {restaurant && section === 'orders' && (
@@ -916,7 +906,12 @@ export function RestaurateurPage() {
                   </Button>
                 </div>
               </div>
-              {!menu && <p role="status">Chargement du menu…</p>}
+              {!menu && (
+                <div className="restaurant-loading" role="status">
+                  <span className="sr-only">Chargement du menu…</span>
+                  <Skeleton className="restaurant-loading__line" lines={3} />
+                </div>
+              )}
               {menu?.categories.map((category) => (
                 <section
                   aria-labelledby={`category-${category.id}`}

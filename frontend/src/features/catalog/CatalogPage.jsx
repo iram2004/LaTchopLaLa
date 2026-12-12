@@ -5,6 +5,7 @@ import { Button } from '../../shared/components/Button.jsx';
 import { Icon } from '../../shared/components/Icon.jsx';
 import { RestaurantCard } from '../../shared/components/RestaurantCard.jsx';
 import { toRestaurantCard, useRestaurants } from '../../shared/utils/restaurants.js';
+import { EmptyState, Skeleton } from '../../shared/components/UiPrimitives.jsx';
 
 const PAGE_SIZE = 12;
 
@@ -90,7 +91,7 @@ export function CatalogPage() {
         onSearchSubmit={({ query: searchQuery }) => setQuery(searchQuery)}
         query={query}
       />
-      <main className="catalog-page">
+      <main className="catalog-page ui-page-transition">
         <section aria-labelledby="catalog-title" className="catalog-intro">
           <div className="page-container">
             <p className="catalog-intro__eyebrow">Les bonnes adresses près de vous</p>
@@ -200,7 +201,7 @@ export function CatalogPage() {
 
           <p aria-live="polite" className="catalog-result-count">
             {loading
-              ? 'Chargement…'
+              ? <Skeleton className="catalog-result-skeleton" />
               : `${pagination?.total ?? restaurants.length} ${
                   (pagination?.total ?? restaurants.length) === 1
                     ? 'restaurant trouvé'
@@ -229,14 +230,22 @@ export function CatalogPage() {
             </div>
           )}
 
-          {!loading && !error && restaurants.length === 0 && (
-            <div className="catalog-empty">
-              <h3>Aucun restaurant ne correspond à ces critères</h3>
-              <p>Essayez une autre recherche ou élargissez vos filtres.</p>
-              <Button onClick={resetFilters} variant="secondary">
-                Effacer les filtres
-              </Button>
+          {loading && (
+            <div aria-label="Chargement des restaurants" className="catalog-loading-grid" role="status">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div className="catalog-loading-card" key={index}><Skeleton lines={4} /></div>
+              ))}
             </div>
+          )}
+
+          {!loading && !error && restaurants.length === 0 && (
+            <EmptyState
+              action={<Button onClick={resetFilters} variant="secondary">Effacer les filtres</Button>}
+              className="catalog-empty"
+              description="Essayez une autre recherche ou élargissez vos filtres."
+              illustration="orders"
+              title="Aucun restaurant ne correspond à ces critères"
+            />
           )}
 
           {pagination && pagination.totalPages > 1 && (

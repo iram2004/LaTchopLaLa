@@ -7,6 +7,7 @@ import { Icon } from '../../shared/components/Icon.jsx';
 import { api, download, formatDateTime, formatXaf } from '../../shared/api/client.js';
 import { DELIVERY_STATUS_LABELS, ORDER_STATUS_LABELS } from '../../shared/constants/orderStatus.js';
 import { useAuth } from '../../app/providers.jsx';
+import { AnimatedNumber, Card, EmptyState, Skeleton, StatusBadge as SharedStatusBadge, Toast } from '../../shared/components/UiPrimitives.jsx';
 
 const sections = [
   { id: 'dashboard', label: 'Tableau de bord', icon: 'chart' },
@@ -39,12 +40,8 @@ function periodRange(period) {
 }
 
 function StatusBadge({ children, kind = 'positive' }) {
-  return (
-    <span className={`admin-status admin-status--${kind}`}>
-      <Icon name={kind === 'danger' ? 'close' : 'check'} size={15} />
-      {children}
-    </span>
-  );
+  const tone = { positive: 'success', warning: 'warning', danger: 'danger' }[kind] ?? 'success';
+  return <SharedStatusBadge className="admin-status" tone={tone}>{children}</SharedStatusBadge>;
 }
 
 function statusKind(status) {
@@ -72,7 +69,7 @@ function ConfirmDialog({ title, description, onCancel, onConfirm, confirmLabel, 
       <section
         aria-labelledby="admin-dialog-title"
         aria-modal="true"
-        className="admin-dialog"
+        className="admin-dialog ui-dialog-panel"
         role="dialog"
       >
         <h2 id="admin-dialog-title">{title}</h2>
@@ -174,29 +171,29 @@ function Dashboard({ stats, counts, period, setPeriod, onNavigate }) {
               <strong>{card.label}</strong>
               <small>{card.detail}</small>
             </span>
-            <span className="admin-action-card__count">{card.count}</span>
+            <span className="admin-action-card__count"><AnimatedNumber value={card.count} /></span>
           </button>
         ))}
       </div>
       <div className="admin-metric-grid">
-        <article className="admin-metric">
-          <span>Commandes</span>
-          <strong>{stats?.totalOrders ?? '…'}</strong>
-        </article>
-        <article className="admin-metric">
-          <span>Chiffre d’affaires net</span>
-          <strong>{stats ? formatXaf(stats.revenue) : '…'}</strong>
-        </article>
-        <article className="admin-metric">
-          <span>Remboursé</span>
-          <strong>{stats ? formatXaf(stats.refundedAmount) : '…'}</strong>
-        </article>
-        <article className="admin-metric">
-          <span>Livreurs actifs</span>
-          <strong>{stats?.activeCouriers ?? '…'}</strong>
-        </article>
+        <Card as="article" className="admin-metric">
+          <div className="admin-metric__label"><Icon name="receipt" size={18} /><span>Commandes</span></div>
+          <strong>{stats ? <AnimatedNumber value={stats.totalOrders} /> : <Skeleton />}</strong>
+        </Card>
+        <Card as="article" className="admin-metric">
+          <div className="admin-metric__label"><Icon name="wallet" size={18} /><span>Chiffre d’affaires net</span></div>
+          <strong>{stats ? <AnimatedNumber format={(value) => formatXaf(Math.round(value))} value={stats.revenue} /> : <Skeleton />}</strong>
+        </Card>
+        <Card as="article" className="admin-metric">
+          <div className="admin-metric__label"><Icon name="receipt" size={18} /><span>Remboursé</span></div>
+          <strong>{stats ? <AnimatedNumber format={(value) => formatXaf(Math.round(value))} value={stats.refundedAmount} /> : <Skeleton />}</strong>
+        </Card>
+        <Card as="article" className="admin-metric">
+          <div className="admin-metric__label"><Icon name="truck" size={18} /><span>Livreurs actifs</span></div>
+          <strong>{stats ? <AnimatedNumber value={stats.activeCouriers} /> : <Skeleton />}</strong>
+        </Card>
       </div>
-      <section aria-labelledby="admin-chart-title" className="admin-chart-panel">
+      <Card as="section" aria-labelledby="admin-chart-title" className="admin-chart-panel">
         <div className="admin-chart-panel__heading">
           <div>
             <h2 id="admin-chart-title">Commandes par statut</h2>
@@ -218,7 +215,7 @@ function Dashboard({ stats, counts, period, setPeriod, onNavigate }) {
           ))}
           {!byStatus.length && <p>Aucune commande sur la période.</p>}
         </div>
-      </section>
+      </Card>
       {stats?.topRestaurants?.length > 0 && (
         <>
           <h2 className="admin-subheading">Meilleurs restaurants</h2>
@@ -400,7 +397,7 @@ export function AdminPage() {
   const sectionTitle = sections.find((item) => item.id === section)?.label ?? 'Tableau de bord';
 
   return (
-    <main className="admin-app">
+    <main className="admin-app ui-page-transition">
       <aside className="admin-sidebar">
         <a aria-label="LaTchopLaLa, accueil" className="admin-brand" href="/">
           <img alt="LaTchop Là Là" src="/latchoplala-logo.jpeg" />
@@ -473,14 +470,7 @@ export function AdminPage() {
         </div>
 
         <div className="admin-content">
-          {feedback && (
-            <p
-              className={`admin-feedback${feedback.kind === 'error' ? ' admin-feedback--error' : ''}`}
-              role={feedback.kind === 'error' ? 'alert' : 'status'}
-            >
-              {feedback.text}
-            </p>
-          )}
+          {feedback && <Toast className={`admin-feedback${feedback.kind === 'error' ? ' admin-feedback--error' : ''}`} tone={feedback.kind === 'error' ? 'danger' : 'success'}>{feedback.text}</Toast>}
 
           {section === 'dashboard' && (
             <Dashboard
@@ -546,11 +536,7 @@ export function AdminPage() {
                     </Button>
                   </article>
                 ))}
-                {data.orders && !data.orders.length && (
-                  <div className="admin-empty">
-                    <h2>Aucune commande pour ce filtre</h2>
-                  </div>
-                )}
+                {data.orders && !data.orders.length && <EmptyState className="admin-empty" description="Modifiez le filtre ou revenez plus tard." illustration="orders" title="Aucune commande pour ce filtre" />}
               </div>
             </section>
           )}
@@ -641,11 +627,7 @@ export function AdminPage() {
                     )}
                   </article>
                 ))}
-                {data.users && !data.users.length && (
-                  <div className="admin-empty admin-empty--compact">
-                    Aucun compte pour ce filtre.
-                  </div>
-                )}
+                {data.users && !data.users.length && <EmptyState className="admin-empty admin-empty--compact" description="Essayez un autre statut ou un autre rôle." illustration="orders" title="Aucun compte pour ce filtre" />}
               </div>
 
               <div className="admin-filter-row">
@@ -789,11 +771,7 @@ export function AdminPage() {
                     </div>
                   </article>
                 ))}
-                {data.deliveries && !data.deliveries.length && (
-                  <div className="admin-empty">
-                    <h2>Aucune livraison</h2>
-                  </div>
-                )}
+                {data.deliveries && !data.deliveries.length && <EmptyState className="admin-empty" description="Les courses apparaîtront ici dès qu’elles seront créées." illustration="delivery" title="Aucune livraison" />}
               </div>
             </section>
           )}
@@ -843,11 +821,7 @@ export function AdminPage() {
                     )}
                   </article>
                 ))}
-                {data.payments && !data.payments.length && (
-                  <div className="admin-empty">
-                    <h2>Aucun paiement</h2>
-                  </div>
-                )}
+                {data.payments && !data.payments.length && <EmptyState className="admin-empty" description="Les transactions seront visibles ici." illustration="orders" title="Aucun paiement" />}
               </div>
             </section>
           )}
@@ -887,11 +861,7 @@ export function AdminPage() {
                     )}
                   </article>
                 ))}
-                {data.complaints && !data.complaints.length && (
-                  <div className="admin-empty">
-                    <h2>Aucune réclamation</h2>
-                  </div>
-                )}
+                {data.complaints && !data.complaints.length && <EmptyState className="admin-empty" description="Aucune demande client n’est à traiter." illustration="orders" title="Aucune réclamation" />}
               </div>
             </section>
           )}
@@ -1005,7 +975,7 @@ export function AdminPage() {
           <section
             aria-labelledby="admin-order-detail-title"
             aria-modal="true"
-            className="admin-dialog admin-order-detail"
+            className="admin-dialog admin-order-detail ui-dialog-panel"
             role="dialog"
           >
             <div className="admin-dialog__heading">

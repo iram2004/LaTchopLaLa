@@ -8,6 +8,7 @@ import { api, formatDateTime, formatXaf } from '../../shared/api/client.js';
 import { usePolling } from '../../shared/hooks/usePolling.js';
 import { useAuth } from '../../app/providers.jsx';
 import { ORDER_STATUS_LABELS } from '../../shared/constants/orderStatus.js';
+import { EmptyState, ProgressSteps, StatusBadge, Toast } from '../../shared/components/UiPrimitives.jsx';
 
 const tabs = [
   { id: 'courses', label: 'Courses', icon: 'truck' },
@@ -26,23 +27,12 @@ function initials(name = '') {
 }
 
 function StatusMark({ children, kind = 'positive' }) {
-  return (
-    <span className={`courier-status courier-status--${kind}`}>
-      <Icon name={kind === 'error' ? 'close' : 'check'} size={15} />
-      {children}
-    </span>
-  );
+  const tone = { positive: 'success', error: 'danger', warning: 'warning', neutral: 'neutral' }[kind];
+  return <StatusBadge className="courier-status" tone={tone}>{children}</StatusBadge>;
 }
 
 function Feedback({ children, kind = 'success' }) {
-  return (
-    <p
-      className={`courier-feedback courier-feedback--${kind}`}
-      role={kind === 'error' ? 'alert' : 'status'}
-    >
-      {children}
-    </p>
-  );
+  return <Toast className={`courier-feedback courier-feedback--${kind}`} tone={kind === 'error' ? 'danger' : 'success'}>{children}</Toast>;
 }
 
 function paymentLabel(order) {
@@ -51,7 +41,7 @@ function paymentLabel(order) {
     : 'Payée en ligne';
 }
 
-function OfferCard({ delivery, onAccept, disabled }) {
+function OfferCard({ delivery, onAccept, disabled, busy }) {
   const { order } = delivery;
   return (
     <article className="courier-offer">
@@ -98,6 +88,7 @@ function OfferCard({ delivery, onAccept, disabled }) {
       <Button
         className="courier-primary-action"
         disabled={disabled}
+        loading={busy}
         onClick={() => onAccept(delivery)}
       >
         Accepter la course <Icon name="arrowRight" size={18} />
@@ -115,18 +106,7 @@ const STAGES = [
 
 function DeliveryProgress({ status }) {
   const activeIndex = STAGES.findIndex((step) => step.id === status);
-  return (
-    <ol aria-label="Étapes de livraison" className="courier-progress">
-      {STAGES.map((step, index) => (
-        <li className={index <= activeIndex ? 'is-complete' : ''} key={step.id}>
-          <span aria-hidden="true" className="courier-progress__dot">
-            {index < activeIndex ? <Icon name="check" size={14} /> : index + 1}
-          </span>
-          <span>{step.label}</span>
-        </li>
-      ))}
-    </ol>
-  );
+  return <ProgressSteps activeIndex={activeIndex} label="Étapes de livraison" steps={STAGES} />;
 }
 
 function ActiveCourse({ delivery, onStatus, onConfirm }) {
@@ -337,7 +317,7 @@ export function CourierPage() {
   }).format(new Date());
 
   return (
-    <main className="courier-app">
+    <main className="courier-app ui-page-transition">
       <header className="courier-header">
         <a aria-label="LaTchopLaLa, accueil" className="courier-brand" href="/">
           <img alt="LaTchop Là Là" height="46" src="/latchoplala-logo.jpeg" width="146" />
@@ -387,6 +367,7 @@ export function CourierPage() {
               <div className="courier-offer-list">
                 {offers.map((delivery) => (
                   <OfferCard
+                    busy={busy}
                     delivery={delivery}
                     disabled={busy || !available}
                     key={delivery.id}
@@ -395,16 +376,12 @@ export function CourierPage() {
                 ))}
               </div>
             ) : (
-              <div className="courier-empty">
-                <span aria-hidden="true" className="courier-empty__icon">
-                  <Icon name="truck" size={25} />
-                </span>
-                <h2>Aucune course pour le moment</h2>
-                <p>
-                  Les nouvelles propositions de votre zone apparaîtront ici (actualisation toutes
-                  les 5 s).
-                </p>
-              </div>
+              <EmptyState
+                className="courier-empty"
+                description="Les nouvelles propositions de votre zone apparaîtront ici."
+                illustration="delivery"
+                title="Aucune course pour le moment"
+              />
             )}
           </section>
         )}
@@ -427,16 +404,13 @@ export function CourierPage() {
                 />
               ))
             ) : (
-              <div className="courier-empty">
-                <span aria-hidden="true" className="courier-empty__icon">
-                  <Icon name="clock" size={25} />
-                </span>
-                <h2>Aucune course en cours</h2>
-                <p>Acceptez une course disponible pour commencer votre tournée.</p>
-                <Button onClick={() => setTab('courses')} variant="outline">
-                  Voir les courses
-                </Button>
-              </div>
+              <EmptyState
+                action={<Button onClick={() => setTab('courses')} variant="outline">Voir les courses</Button>}
+                className="courier-empty"
+                description="Acceptez une course disponible pour commencer votre tournée."
+                illustration="delivery"
+                title="Aucune course en cours"
+              />
             )}
           </section>
         )}
@@ -468,10 +442,12 @@ export function CourierPage() {
                 ))}
               </div>
             ) : (
-              <div className="courier-empty">
-                <h2>Aucune livraison terminée</h2>
-                <p>Vos courses terminées apparaîtront ici.</p>
-              </div>
+              <EmptyState
+                className="courier-empty"
+                description="Vos courses terminées apparaîtront ici."
+                illustration="orders"
+                title="Aucune livraison terminée"
+              />
             )}
           </section>
         )}

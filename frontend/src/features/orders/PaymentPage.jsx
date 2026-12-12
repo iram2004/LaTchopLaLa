@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AuthHeader, Footer } from '../catalog/LandingPage.jsx';
 import { api, formatXaf } from '../../shared/api/client.js';
 import { Button } from '../../shared/components/Button.jsx';
+import { Skeleton } from '../../shared/components/UiPrimitives.jsx';
 
 const SCENARIO_LABELS = {
   SUCCESS: 'Paiement réussi',
@@ -113,7 +114,7 @@ export function PaymentPage() {
   return (
     <>
       <AuthHeader onAuthClick={() => navigate('/connexion')} />
-      <main className="cart-page">
+      <main className="cart-page ui-page-transition">
         <div className="page-container cart-page__container payment-page">
           {config?.demoBanner && (
             <p className="payment-demo-banner" role="note">
@@ -131,6 +132,13 @@ export function PaymentPage() {
             <p className="cart-feedback cart-feedback--error" role="alert">
               {error}
             </p>
+          )}
+
+          {!error && (!config || !order) && (
+            <div aria-label="Chargement du paiement" className="order-loading" role="status">
+              <span className="sr-only">Chargement du paiement…</span>
+              <Skeleton lines={4} />
+            </div>
           )}
 
           {order && order.status !== 'PENDING_PAYMENT' && !payment && (

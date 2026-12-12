@@ -5,7 +5,7 @@ import { useCart } from './CartContext.jsx';
 import { useAuth } from '../../app/providers.jsx';
 import { api, formatXaf } from '../../shared/api/client.js';
 import { Button } from '../../shared/components/Button.jsx';
-import { Icon } from '../../shared/components/Icon.jsx';
+import { EmptyState, Skeleton, Toast } from '../../shared/components/UiPrimitives.jsx';
 
 const emptyAddress = { street: '', district: '', city: 'Douala' };
 
@@ -124,7 +124,7 @@ export function CartPage() {
   return (
     <>
       <AuthHeader onAuthClick={handleAuthClick} />
-      <main className="cart-page">
+      <main className="cart-page ui-page-transition">
         <div className="page-container cart-page__container">
           <nav aria-label="Fil d’Ariane" className="restaurant-breadcrumb">
             <Link to="/restaurants">Restaurants</Link>
@@ -150,12 +150,12 @@ export function CartPage() {
           </div>
 
           {(error || feedback) && (
-            <p
+            <Toast
               className={`cart-feedback${feedback?.type ? ` cart-feedback--${feedback.type}` : ''}`}
-              role={feedback?.type === 'error' || error ? 'alert' : 'status'}
+              tone={feedback?.type === 'error' || error ? 'danger' : 'success'}
             >
               {feedback?.message || error}
-            </p>
+            </Toast>
           )}
 
           {ready && !user && (
@@ -173,15 +173,21 @@ export function CartPage() {
             </section>
           )}
 
+          {isClient && loading && cart.items.length === 0 && (
+            <div aria-label="Chargement du panier" className="cart-loading" role="status">
+              <span className="sr-only">Chargement du panier…</span>
+              <Skeleton lines={4} />
+            </div>
+          )}
+
           {isClient && !loading && cart.items.length === 0 && (
-            <section aria-labelledby="cart-empty-title" className="cart-empty">
-              <span aria-hidden="true" className="cart-empty__icon">
-                <Icon name="cart" size={30} />
-              </span>
-              <h2 id="cart-empty-title">Votre panier est vide</h2>
-              <p>Parcourez les restaurants pour trouver un plat qui vous plaît.</p>
-              <Button href="/restaurants">Explorer les restaurants</Button>
-            </section>
+            <EmptyState
+              action={<Button href="/restaurants">Explorer les restaurants</Button>}
+              className="cart-empty"
+              description="Parcourez les restaurants pour trouver un plat qui vous plaît."
+              illustration="cart"
+              title="Votre panier est vide"
+            />
           )}
 
           {isClient && cart.items.length > 0 && (
@@ -404,9 +410,11 @@ export function CartPage() {
                 <Button
                   className="cart-checkout-button"
                   disabled={submitting || hasUnavailable}
+                  loading={submitting}
+                  loadingLabel="Validation…"
                   type="submit"
                 >
-                  {submitting ? 'Validation…' : 'Valider la commande'}
+                  Valider la commande
                 </Button>
                 <p className="cart-summary__note">
                   Les prix sont recalculés et figés par le serveur à la validation.

@@ -233,7 +233,7 @@ describe('auth service', () => {
     const oldToken = 'old-refresh-token';
     token.verify.mockReturnValue({ type: 'refresh', sub: user.id });
     database.refreshToken.findUnique.mockResolvedValue({
-      id: 'refresh-row-id',
+      id: 'refresh-row-id', //
       userId: user.id,
       revokedAt: null,
       expiresAt: new Date(NOW.getTime() + 60_000),
