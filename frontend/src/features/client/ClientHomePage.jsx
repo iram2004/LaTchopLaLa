@@ -11,6 +11,7 @@ import { toRestaurantCard, useRestaurants } from '../../shared/utils/restaurants
 import { filterRestaurants, matchesDish } from '../../shared/utils/search.js';
 import { useCart } from '../cart/CartContext.jsx';
 import { AuthHeader, Footer } from '../catalog/LandingPage.jsx';
+import { EmptyState, Skeleton } from '../../shared/components/UiPrimitives.jsx';
 
 const SECTION_SIZE = 4;
 const FINISHED = ['DELIVERED', ...FINAL_FAILURE_STATUSES];
@@ -28,12 +29,21 @@ function RestaurantSection({ id, title, subtitle, state, emptyText }) {
           Tout voir <Icon name="arrowRight" size={16} />
         </Link>
       </div>
-      {state.loading && <p className="client-home__muted">Chargement…</p>}
+      {state.loading && (
+        <div aria-label="Chargement des restaurants" className="client-home__skeleton-grid" role="status">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div className="client-home__skeleton-card" key={index}><Skeleton lines={3} /></div>
+          ))}
+        </div>
+      )}
       {state.error && <p className="client-home__muted">{state.error}</p>}
       {!state.loading && !state.error && cards.length === 0 && (
-        <p className="client-home__muted">
-          {emptyText ?? 'Aucun restaurant ouvert pour le moment.'}
-        </p>
+        <EmptyState
+          className="client-home__empty"
+          description={emptyText ?? 'Aucun restaurant ouvert pour le moment.'}
+          illustration="orders"
+          title="Aucune adresse à afficher"
+        />
       )}
       <div className="restaurant-grid">
         {cards.map((restaurant) => (
@@ -154,7 +164,7 @@ export function ClientHomePage() {
         onSearchSubmit={({ query: q }) => navigate(`/restaurants?q=${encodeURIComponent(q)}`)}
         query={query}
       />
-      <main className="client-home page-container">
+      <main className="client-home page-container ui-page-transition">
         <section className="client-home__welcome" aria-labelledby="client-welcome">
           <div>
             <p className="client-home__eyebrow">Votre espace client</p>

@@ -8,6 +8,7 @@ import { useAuth } from '../../app/providers.jsx';
 import { api, formatDateTime, formatXaf } from '../../shared/api/client.js';
 import { Button } from '../../shared/components/Button.jsx';
 import { Icon } from '../../shared/components/Icon.jsx';
+import { EmptyState, Skeleton, Toast } from '../../shared/components/UiPrimitives.jsx';
 import {
   formatOpeningHours,
   formatRating,
@@ -132,10 +133,9 @@ function DishCustomization({ dish, restaurantOpen, onAdd }) {
         )}
 
         {feedback && (
-          <p
-            aria-live="polite"
+          <Toast
             className={`dish-customization__feedback${feedback.kind === 'error' ? ' is-error' : ''}`}
-            role={feedback.kind === 'error' ? 'alert' : 'status'}
+            tone={feedback.kind === 'error' ? 'danger' : 'success'}
           >
             {feedback.text}
             {feedback.kind === 'success' && (
@@ -144,7 +144,7 @@ function DishCustomization({ dish, restaurantOpen, onAdd }) {
                 <Link to="/cart">Voir le panier</Link>
               </>
             )}
-          </p>
+          </Toast>
         )}
         <Button disabled={busy || unavailable} onClick={() => addToCart(false)}>
           {unavailable
@@ -237,7 +237,7 @@ export function RestaurantMenuPage() {
         onSearchSubmit={({ query: searchQuery }) => setQuery(searchQuery)}
         query={query}
       />
-      <main className="restaurant-detail-page">
+      <main className="restaurant-detail-page ui-page-transition">
         <div className="page-container restaurant-detail__container">
           <nav aria-label="Fil d’Ariane" className="restaurant-breadcrumb">
             <Link to="/restaurants">Restaurants</Link>
@@ -246,9 +246,10 @@ export function RestaurantMenuPage() {
           </nav>
 
           {loading && (
-            <p className="restaurant-feedback" role="status">
-              Chargement du menu…
-            </p>
+            <div aria-label="Chargement du menu" className="restaurant-menu-loading" role="status">
+              <span className="sr-only">Chargement du menu…</span>
+              <Skeleton lines={4} />
+            </div>
           )}
           {error && (
             <p className="restaurant-feedback restaurant-feedback--error" role="alert">
@@ -339,9 +340,12 @@ export function RestaurantMenuPage() {
                 </div>
 
                 {searching && visibleCategories.length === 0 && (
-                  <p className="restaurant-feedback" role="status">
-                    Aucun plat ne correspond à « {query.trim()} ».
-                  </p>
+                  <EmptyState
+                    className="restaurant-search-empty"
+                    description={`Aucun plat ne correspond à « ${query.trim()} ».`}
+                    illustration="orders"
+                    title="Aucun résultat"
+                  />
                 )}
                 {categories.length > 0 ? (
                   visibleCategories.map((category) => (
@@ -376,9 +380,12 @@ export function RestaurantMenuPage() {
                     </section>
                   ))
                 ) : (
-                  <p className="restaurant-feedback" role="status">
-                    Le menu de ce restaurant n’est pas encore disponible.
-                  </p>
+                  <EmptyState
+                    className="restaurant-search-empty"
+                    description="Le restaurant n’a pas encore publié de plats disponibles."
+                    illustration="orders"
+                    title="Menu indisponible"
+                  />
                 )}
               </section>
 

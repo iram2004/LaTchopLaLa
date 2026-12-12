@@ -6,6 +6,7 @@ import { useCart } from '../cart/CartContext.jsx';
 import { api, formatDateTime, formatXaf } from '../../shared/api/client.js';
 import { Button } from '../../shared/components/Button.jsx';
 import { Icon } from '../../shared/components/Icon.jsx';
+import { EmptyState, PageTransition, Skeleton, StatusBadge as SharedStatusBadge, Toast } from '../../shared/components/UiPrimitives.jsx';
 import { usePolling } from '../../shared/hooks/usePolling.js';
 import {
   DELIVERY_STATUS_LABELS,
@@ -21,9 +22,9 @@ function Shell({ children }) {
       <AuthHeader
         onAuthClick={(intent) => navigate(intent === 'signup' ? '/inscription' : '/connexion')}
       />
-      <main className="cart-page">
+      <PageTransition as="main" className="cart-page">
         <div className="page-container cart-page__container">{children}</div>
-      </main>
+      </PageTransition>
       <Footer />
     </>
   );
@@ -32,9 +33,9 @@ function Shell({ children }) {
 function StatusPill({ status }) {
   const failed = FINAL_FAILURE_STATUSES.includes(status);
   return (
-    <span className={`order-pill${failed ? ' order-pill--danger' : ''}`}>
+    <SharedStatusBadge className={`order-pill${failed ? ' order-pill--danger' : ''}`} tone={failed ? 'danger' : 'success'}>
       {ORDER_STATUS_LABELS[status] ?? status}
-    </span>
+    </SharedStatusBadge>
   );
 }
 
@@ -202,9 +203,14 @@ export function OrderTrackingPage() {
   if (!order) {
     return (
       <Shell>
-        <p className="restaurant-feedback" role={error ? 'alert' : 'status'}>
-          {error || 'Chargement de la commande…'}
-        </p>
+        {error ? (
+          <Toast tone="danger">{error}</Toast>
+        ) : (
+          <div aria-label="Chargement de la commande" className="order-loading" role="status">
+            <span className="sr-only">Chargement de la commande…</span>
+            <Skeleton lines={5} />
+          </div>
+        )}
       </Shell>
     );
   }
@@ -235,16 +241,8 @@ export function OrderTrackingPage() {
         <StatusPill status={order.status} />
       </div>
 
-      {message && (
-        <p className="cart-feedback cart-feedback--success" role="status">
-          {message}
-        </p>
-      )}
-      {error && (
-        <p className="cart-feedback cart-feedback--error" role="alert">
-          {error}
-        </p>
-      )}
+      {message && <Toast className="cart-feedback cart-feedback--success">{message}</Toast>}
+      {error && <Toast className="cart-feedback cart-feedback--error" tone="danger">{error}</Toast>}
 
       {order.status === 'PENDING_PAYMENT' && order.paymentMethod === 'ONLINE' && (
         <div className="order-callout">
@@ -279,7 +277,11 @@ export function OrderTrackingPage() {
           {!FINAL_FAILURE_STATUSES.includes(order.status) && (
             <ol className="order-steps">
               {steps.map((step) => (
-                <li className={reached.has(step) ? 'is-done' : ''} key={step}>
+                <li
+                  aria-current={step === order.status ? 'step' : undefined}
+                  className={`${reached.has(step) ? 'is-done' : ''} ${step === order.status ? 'is-current' : ''}`.trim()}
+                  key={step}
+                >
                   <span aria-hidden="true" className="order-steps__dot">
                     {reached.has(step) ? <Icon name="check" size={14} /> : null}
                   </span>
@@ -397,12 +399,20 @@ export function OrdersHistoryPage() {
           {error}
         </p>
       )}
-      {!data && !error && <p role="status">Chargement…</p>}
+      {!data && !error && (
+        <div aria-label="Chargement des commandes" className="order-loading" role="status">
+          <span className="sr-only">Chargement des commandes…</span>
+          <Skeleton lines={4} />
+        </div>
+      )}
       {data && data.items.length === 0 && (
-        <section className="cart-empty">
-          <h2>Aucune commande pour le moment</h2>
-          <Button href="/restaurants">Explorer les restaurants</Button>
-        </section>
+        <EmptyState
+          action={<Button href="/restaurants">Explorer les restaurants</Button>}
+          className="cart-empty"
+          description="Vos commandes et leur suivi seront regroupés ici."
+          illustration="orders"
+          title="Aucune commande pour le moment"
+        />
       )}
       {data && data.items.length > 0 && (
         <ul className="orders-list">

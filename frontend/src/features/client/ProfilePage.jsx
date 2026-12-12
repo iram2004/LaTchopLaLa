@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/providers.jsx';
 import { api } from '../../shared/api/client.js';
 import { AuthHeader, Footer } from '../catalog/LandingPage.jsx';
+import { Card, Toast } from '../../shared/components/UiPrimitives.jsx';
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -45,16 +46,14 @@ export function ProfilePage() {
   return (
     <div className="site-shell">
       <AuthHeader onAuthClick={() => navigate('/connexion')} />
-      <main className="client-profile page-container">
+      <main className="client-profile page-container ui-page-transition">
         <h1>Mon profil</h1>
         <p className="client-home__muted">{user?.email}</p>
         {message.text && (
-          <p className={`client-profile__message client-profile__message--${message.type}`} role="status">
-            {message.text}
-          </p>
+          <Toast className={`client-profile__message client-profile__message--${message.type}`} tone={message.type === 'error' ? 'danger' : 'success'}>{message.text}</Toast>
         )}
         <div className="client-profile__grid">
-          <form className="client-profile__card" onSubmit={saveProfile}>
+          <Card as="form" className="client-profile__card" onSubmit={saveProfile}>
             <h2>Mes coordonnées</h2>
             <label>
               Nom complet
@@ -78,8 +77,8 @@ export function ProfilePage() {
             <button className="button button--primary" type="submit">
               Enregistrer
             </button>
-          </form>
-          <form className="client-profile__card" onSubmit={changePassword}>
+          </Card>
+          <Card as="form" className="client-profile__card" onSubmit={changePassword}>
             <h2>Mot de passe</h2>
             <label>
               Mot de passe actuel
@@ -116,7 +115,7 @@ export function ProfilePage() {
             <button className="button button--secondary" type="submit">
               Changer le mot de passe
             </button>
-          </form>
+          </Card>
         </div>
       </main>
       <Footer />
